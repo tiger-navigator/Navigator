@@ -1,0 +1,14 @@
+{
+  "public": {
+    "googleAuth": {
+      "allowedDomain": "k12.memphis.edu",
+      "loginStyle": "popup"
+    }
+  },
+  "google": {
+    "clientId": "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID",
+    "secret": "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_SECRET",
+    "loginStyle": "popup",
+    "allowedDomains": ["k12.memphis.edu"]
+  }
+}

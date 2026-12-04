@@ -295,9 +295,13 @@ const INITIAL_DB = {
   ]
 };
 
-function loadState() {
+function getStorageKey(userId) {
+  return userId ? `tiger_navigator_v1_${userId}` : "tiger_navigator_v1";
+}
+
+function loadState(userId) {
   try {
-    const saved = localStorage.getItem("tiger_navigator_v1");
+    const saved = localStorage.getItem(getStorageKey(userId));
     if (saved) {
       const parsed = JSON.parse(saved);
       return {
@@ -345,9 +349,9 @@ function loadState() {
   return JSON.parse(JSON.stringify(INITIAL_DB));
 }
 
-function saveState(state) {
+function saveState(state, userId) {
   try {
-    localStorage.setItem("tiger_navigator_v1", JSON.stringify(state));
+    localStorage.setItem(getStorageKey(userId), JSON.stringify(state));
   } catch (e) {
     console.warn("Could not save to localStorage", e);
   }
@@ -453,7 +457,28 @@ const e = React.createElement;
 const { useState, useEffect } = React;
 
 function TigerNavigatorApp() {
-  const [db, setDb] = useState(loadState);
+  const authBridge = typeof window !== "undefined" ? window.TigerAuth : null;
+  const [authState, setAuthState] = useState(() =>
+    authBridge
+      ? authBridge.getState()
+      : {
+          mode: "demo",
+          loading: false,
+          configLoaded: true,
+          configured: false,
+          allowedDomains: ["k12.memphis.edu"],
+          loginStyle: "popup",
+          redirectUri: "",
+          user: null
+        }
+  );
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [roleEmailInput, setRoleEmailInput] = useState("");
+  const [roleTargetInput, setRoleTargetInput] = useState("educator");
+  const [roleBusy, setRoleBusy] = useState(false);
+
+  const [db, setDb] = useState(() => loadState(authState.user ? authState.user.id : null));
   const [activeTab, setActiveTab] = useState("home"); // "home" | "plan" | "de_grant" | "scholar" | "capstone_ai" | "educator"
   const [planSubTab, setPlanSubTab] = useState("four_year"); // "profile" | "four_year" | "annual_review"
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -479,12 +504,97 @@ function TigerNavigatorApp() {
   const [newExpReflection, setNewExpReflection] = useState("");
 
   useEffect(() => {
-    saveState(db);
-  }, [db]);
+    if (!authBridge) return;
+    setAuthState(authBridge.getState());
+    authBridge.subscribe((nextState) => {
+      setAuthState(nextState);
+    });
+  }, []);
+
+  const authUserId = authState.user ? authState.user.id : "";
+  const authUserRole = authState.user ? authState.user.role : "";
+  const authUserName = authState.user ? authState.user.name : "";
+  const authUserEmail = authState.user ? authState.user.email : "";
+
+  useEffect(() => {
+    if (authState.mode !== "meteor" || !authState.user) return;
+    const loaded = loadState(authState.user.id);
+    const merged = {
+      ...loaded,
+      currentUser: {
+        ...loaded.currentUser,
+        id: authState.user.id,
+        name: authState.user.name,
+        email: authState.user.email,
+        role: authState.user.role
+      }
+    };
+    setDb(merged);
+    setSimGpa(merged.academicRecords.unweightedGpa);
+    setSimActComp(merged.academicRecords.actComposite);
+    setSimActEng(merged.academicRecords.actEnglish);
+    setSimActMath(merged.academicRecords.actMath);
+    setSimActSci(merged.academicRecords.actScience);
+    setSimService(merged.academicRecords.serviceHours);
+    setSimDeCount(merged.dualEnrollmentRecords.length);
+    if (authState.user.role !== "educator") {
+      setActiveTab((prev) => (prev === "educator" ? "home" : prev));
+    }
+  }, [authState.mode, authUserId, authUserRole, authUserName, authUserEmail]);
+
+  useEffect(() => {
+    if (authState.mode === "meteor") {
+      if (authState.user) {
+        saveState(db, authState.user.id);
+      }
+    } else {
+      saveState(db, null);
+    }
+  }, [db, authState.mode, authUserId]);
 
   function showNotification(msg) {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
+  }
+
+  async function handleGoogleSignIn() {
+    if (!authBridge) return;
+    setAuthError("");
+    setAuthBusy(true);
+    try {
+      await authBridge.loginWithGoogle();
+    } catch (err) {
+      const msg = (err && (err.reason || err.message)) || "Google sign-in failed. Please try again.";
+      setAuthError(msg);
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function handleSignOut() {
+    if (!authBridge) return;
+    try {
+      await authBridge.logout();
+      setActiveTab("home");
+      setAuthError("");
+    } catch (err) {
+      showNotification((err && (err.reason || err.message)) || "Could not sign out.");
+    }
+  }
+
+  async function handleUpdateMongoUserRole(ev) {
+    ev.preventDefault();
+    if (!authBridge || !roleEmailInput.trim()) return;
+    setRoleBusy(true);
+    try {
+      const res = await authBridge.setUserRole(roleEmailInput.trim(), roleTargetInput);
+      showNotification(`Updated ${res.email} role to "${res.role}" in MongoDB.`);
+      setRoleEmailInput("");
+    } catch (err) {
+      showNotification((err && (err.reason || err.message)) || "Could not update user role.");
+    } finally {
+      setRoleBusy(false);
+    }
   }
 
   function updateCapstoneField(field, val) {
@@ -662,8 +772,18 @@ function TigerNavigatorApp() {
   }
 
   function resetDemoData() {
-    localStorage.removeItem("tiger_navigator_v1");
+    const keyUserId = authState.mode === "meteor" && authState.user ? authState.user.id : null;
+    localStorage.removeItem(getStorageKey(keyUserId));
     const fresh = JSON.parse(JSON.stringify(INITIAL_DB));
+    if (authState.mode === "meteor" && authState.user) {
+      fresh.currentUser = {
+        ...fresh.currentUser,
+        id: authState.user.id,
+        name: authState.user.name,
+        email: authState.user.email,
+        role: authState.user.role
+      };
+    }
     setDb(fresh);
     setSimGpa(fresh.academicRecords.unweightedGpa);
     setSimActComp(fresh.academicRecords.actComposite);
@@ -672,7 +792,11 @@ function TigerNavigatorApp() {
     setSimActSci(fresh.academicRecords.actScience);
     setSimService(fresh.academicRecords.serviceHours);
     setSimDeCount(fresh.dualEnrollmentRecords.length);
-    showNotification("Demo data reset to Pouncer's default profile.");
+    showNotification(
+      authState.mode === "meteor"
+        ? "Local workspace draft reset to defaults."
+        : "Demo data reset to Pouncer's default profile."
+    );
   }
 
   function syncSandboxToActual() {
@@ -781,12 +905,92 @@ function TigerNavigatorApp() {
     { id: "scholar", label: "Senior Scholar" },
     { id: "capstone_ai", label: "Senior Capstone" }
   ];
-  if (db.currentUser.role === "educator") {
+  const isMeteorSso = authState.mode === "meteor";
+  const authUser = authState.user;
+  const allowedDomainsLabel = (authState.allowedDomains || ["k12.memphis.edu"])
+    .map(d => `@${d}`)
+    .join(", ");
+
+  if (isMeteorSso && authState.loading) {
+    return e("div", { className: "auth-page" },
+      e("div", { className: "auth-card" },
+        e("img", {
+          src: "./uhs-logo.jpg",
+          alt: "University High School Tiger Logo",
+          className: "auth-logo"
+        }),
+        e("h1", { className: "auth-title" }, "Tiger Navigator"),
+        e("p", { className: "auth-subtitle" }, "Checking your University High School Google Workspace session...")
+      )
+    );
+  }
+
+  if (isMeteorSso && !authUser) {
+    const setupIncomplete = authState.configLoaded && !authState.configured;
+    return e("div", { className: "auth-page" },
+      e("div", { className: "auth-card" },
+        e("img", {
+          src: "./uhs-logo.jpg",
+          alt: "University High School Tiger Logo",
+          className: "auth-logo"
+        }),
+        e("h1", { className: "auth-title" }, "Tiger Navigator"),
+        e("p", { className: "auth-subtitle" },
+          "Sign in with your University High School Google Workspace account to access your High School & Beyond plan, Dual Enrollment calculator, Senior Scholar tracker, and Senior Capstone workspace."
+        ),
+        e("div", { className: "auth-domain-pill" },
+          `Authorized Google Workspace Domain: ${allowedDomainsLabel}`
+        ),
+        e("button", {
+          type: "button",
+          className: "google-signin-btn",
+          disabled: authBusy || setupIncomplete,
+          onClick: handleGoogleSignIn
+        },
+          e("span", { className: "google-g-badge", "aria-hidden": "true" }, "G"),
+          e("span", null, authBusy ? "Signing in with Google..." : "Sign in with Google")
+        ),
+        authError && e("div", { className: "auth-alert auth-alert-error", role: "alert" },
+          e("strong", null, "Sign-in blocked: "),
+          authError
+        ),
+        setupIncomplete && e("div", { className: "auth-alert auth-alert-setup" },
+          e("strong", null, "Google OAuth Setup Required: "),
+          "Add your Google Cloud OAuth ",
+          e("code", null, "clientId"),
+          " and ",
+          e("code", null, "secret"),
+          " to ",
+          e("code", null, "settings.json"),
+          " (or set ",
+          e("code", null, "GOOGLE_CLIENT_ID"),
+          " / ",
+          e("code", null, "GOOGLE_CLIENT_SECRET"),
+          ") and restart Meteor. Authorized redirect URI: ",
+          e("code", null, authState.redirectUri || `${window.location.origin}/_oauth/google`)
+        ),
+        e("p", { className: "auth-footnote" },
+          "Access is restricted to verified University High School accounts. Student and Educator roles are managed in MongoDB."
+        )
+      )
+    );
+  }
+
+  const effectiveRole = isMeteorSso && authUser ? authUser.role : db.currentUser.role;
+  const displayName = isMeteorSso && authUser ? authUser.name : db.currentUser.name;
+  const displayFirstName = isMeteorSso && authUser
+    ? authUser.firstName
+    : (effectiveRole === "student" ? "Pouncer" : "Carter");
+  const displayEmail = isMeteorSso && authUser
+    ? authUser.email
+    : "u_pouncer_2027@k12.memphis.edu";
+
+  if (effectiveRole === "educator") {
     navItems.push({ id: "educator", label: "Rule Admin" });
   }
 
-  const userFirstName = db.currentUser.role === "student" ? "Pouncer" : "Carter";
-  const userInitial = userFirstName.charAt(0);
+  const userFirstName = displayFirstName;
+  const userInitial = userFirstName.charAt(0).toUpperCase();
 
   const header = e("header", { className: "top-bar", role: "banner" },
     e("div", { className: "top-bar-inner" },
@@ -825,15 +1029,15 @@ function TigerNavigatorApp() {
         )
       ),
       e("div", { className: "user-controls" },
-        e("div", {
+        !isMeteorSso && e("div", {
           className: "role-switcher",
           role: "group",
           "aria-label": "View mode"
         },
           e("button", {
             type: "button",
-            className: `role-btn ${db.currentUser.role === "student" ? "active" : ""}`,
-            "aria-pressed": db.currentUser.role === "student" ? "true" : "false",
+            className: `role-btn ${effectiveRole === "student" ? "active" : ""}`,
+            "aria-pressed": effectiveRole === "student" ? "true" : "false",
             onClick: () => {
               setDb(p => ({ ...p, currentUser: { ...p.currentUser, role: "student" } }));
               if (activeTab === "educator") setActiveTab("home");
@@ -842,8 +1046,8 @@ function TigerNavigatorApp() {
           }, "Student"),
           e("button", {
             type: "button",
-            className: `role-btn ${db.currentUser.role === "educator" ? "active" : ""}`,
-            "aria-pressed": db.currentUser.role === "educator" ? "true" : "false",
+            className: `role-btn ${effectiveRole === "educator" ? "active" : ""}`,
+            "aria-pressed": effectiveRole === "educator" ? "true" : "false",
             onClick: () => {
               setDb(p => ({ ...p, currentUser: { ...p.currentUser, role: "educator" } }));
               setActiveTab("educator");
@@ -851,11 +1055,27 @@ function TigerNavigatorApp() {
             }
           }, "Educator")
         ),
-        e("div", { className: "user-profile" },
-          e("span", { className: "user-avatar", "aria-hidden": "true" }, userInitial),
+        e("div", { className: "user-profile", title: displayEmail },
+          isMeteorSso && authUser && authUser.picture
+            ? e("img", {
+                src: authUser.picture,
+                alt: displayName,
+                className: "user-avatar-img",
+                referrerPolicy: "no-referrer"
+              })
+            : e("span", { className: "user-avatar", "aria-hidden": "true" }, userInitial),
           e("span", { className: "user-firstname" }, userFirstName),
-          e("span", { className: "demo-badge" }, "Fictional demo")
+          e("span", { className: "demo-badge" },
+            isMeteorSso
+              ? (effectiveRole === "educator" ? "Educator" : "Student")
+              : "Fictional demo"
+          )
         ),
+        isMeteorSso && e("button", {
+          type: "button",
+          className: "signout-btn",
+          onClick: handleSignOut
+        }, "Sign out"),
         e("button", {
           type: "button",
           className: "hamburger-btn",
@@ -878,7 +1098,7 @@ function TigerNavigatorApp() {
       e("div", { className: "hero-banner" },
         e("div", null,
           e("div", { className: "hero-eyebrow" }, `${db.currentUser.cohort.toUpperCase()} · ${db.studentProfiles.pathway.toUpperCase()}`),
-          e("h2", { className: "hero-title" }, "Good morning, Pouncer."),
+          e("h2", { className: "hero-title" }, `Good morning, ${displayFirstName}.`),
           e("p", { className: "hero-subtitle" },
             "Explore your High School & Beyond plan, evaluate Dual Enrollment & Grant eligibility, track Senior Scholar progress, and develop your Capstone with AI-guided reflection."
           ),
@@ -2452,10 +2672,10 @@ function TigerNavigatorApp() {
           e("span", { className: "sso-google-icon" }, "G"),
           e("div", null,
             e("div", { style: { fontWeight: "700", fontSize: "0.92rem", color: "#1e3a8a" } },
-              "Google Workspace Single Sign-On Active — Verified Student: Pouncer (Class of 2027)"
+              `Google Workspace Single Sign-On Active — Verified ${effectiveRole === "educator" ? "Educator" : "Student"}: ${displayName}${effectiveRole === "student" ? ` (${db.currentUser.cohort})` : ""}`
             ),
             e("div", { style: { fontSize: "0.8rem", color: "#475569" } },
-              "Student Name field is omitted because your identity is automatically authenticated via Google SSO (u_pouncer_2027@uhs.memphis.edu)."
+              `Student Name field is omitted because your identity is automatically authenticated via Google SSO (${displayEmail}).`
             )
           )
         ),
@@ -2629,6 +2849,51 @@ function TigerNavigatorApp() {
         )
       ),
 
+      // MongoDB User Role Management (live when running with Meteor Google SSO)
+      isMeteorSso && e("div", { className: "card-panel" },
+        e("div", { className: "card-panel-header" },
+          e("div", null,
+            e("h3", null, "MongoDB User Role Management"),
+            e("p", { style: { fontSize: "0.84rem", color: "var(--text-muted)" } },
+              "New @k12.memphis.edu Google SSO accounts default to \"student\" in MongoDB. Educators can promote or demote existing users here."
+            )
+          ),
+          e("span", { className: "badge badge-navy" }, "MongoDB users.role")
+        ),
+        e("form", {
+          onSubmit: handleUpdateMongoUserRole,
+          style: { display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "flex-end" }
+        },
+          e("div", { className: "form-group", style: { flex: "1 1 260px", marginBottom: 0 } },
+            e("label", null, "User Google Workspace Email"),
+            e("input", {
+              type: "email",
+              required: true,
+              className: "form-control",
+              placeholder: "educator@k12.memphis.edu",
+              value: roleEmailInput,
+              onChange: ev => setRoleEmailInput(ev.target.value)
+            })
+          ),
+          e("div", { className: "form-group", style: { flex: "0 0 160px", marginBottom: 0 } },
+            e("label", null, "Assigned Role"),
+            e("select", {
+              className: "form-control",
+              value: roleTargetInput,
+              onChange: ev => setRoleTargetInput(ev.target.value)
+            },
+              e("option", { value: "educator" }, "educator"),
+              e("option", { value: "student" }, "student")
+            )
+          ),
+          e("button", {
+            type: "submit",
+            className: "btn btn-primary",
+            disabled: roleBusy
+          }, roleBusy ? "Updating..." : "Update Role in MongoDB")
+        )
+      ),
+
       // Technical Architecture & 12 MongoDB Collections Live Preview for Grant Reviewers
       e("div", { className: "card-panel" },
         e("div", { className: "card-panel-header" },
@@ -2691,15 +2956,22 @@ function TigerNavigatorApp() {
       activeTab === "de_grant" && renderDeAndGrant(),
       activeTab === "scholar" && renderSeniorScholar(),
       activeTab === "capstone_ai" && renderCapstoneAndAi(),
-      activeTab === "educator" && renderEducatorAdmin(),
+      activeTab === "educator" && effectiveRole === "educator" && renderEducatorAdmin(),
 
-      // Demo Footer (Matches Screenshot 3 disclaimer + Reset button)
+      // Footer
       e("footer", { className: "demo-footer" },
-        e("div", null,
-          e("span", { className: "badge badge-navy", style: { marginRight: "0.5rem" } }, "DEMO"),
-          "Pouncer is fictional. The planning, calculator, and proposal pages save rehearsal edits in this browser. Consult a UHS advisor for official graduation and grant decisions."
-        ),
-        e("button", { className: "btn btn-subtle", onClick: resetDemoData }, "Reset Demo Data")
+        isMeteorSso
+          ? e("div", null,
+              e("span", { className: "badge badge-navy", style: { marginRight: "0.5rem" } }, "GOOGLE SSO"),
+              `Signed in as ${displayName} (${displayEmail}) · Role: ${effectiveRole}. Consult a UHS advisor for official graduation and grant decisions.`
+            )
+          : e("div", null,
+              e("span", { className: "badge badge-navy", style: { marginRight: "0.5rem" } }, "DEMO"),
+              "Pouncer is fictional. The planning, calculator, and proposal pages save rehearsal edits in this browser. Consult a UHS advisor for official graduation and grant decisions."
+            ),
+        e("button", { className: "btn btn-subtle", onClick: resetDemoData },
+          isMeteorSso ? "Reset Local Draft" : "Reset Demo Data"
+        )
       )
     )
   );

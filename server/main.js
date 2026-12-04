@@ -1,5 +1,6 @@
 import { Meteor } from "meteor/meteor";
+import { initializeGoogleAuth } from "./auth";
 
-Meteor.startup(() => {
-  // Server startup hook for Tiger Navigator
+Meteor.startup(async () => {
+  await initializeGoogleAuth();
 });
