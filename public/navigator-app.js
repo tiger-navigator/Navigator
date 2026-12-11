@@ -22,6 +22,17 @@ const INITIAL_DB = {
     capstoneTitle: "Youth Basketball Biomechanics & Injury Prevention Clinic",
     capstoneSummary: "Developing a 6-week dynamic warm-up and ankle/knee stability curriculum for UHS junior varsity and middle school basketball athletes, mentored by UofM Human Performance Lab staff."
   },
+  annualReview: {
+    schoolYear: "2026-27",
+    status: "draft", // "draft" | "completed"
+    lastSavedDate: "Sep 20, 2026",
+    answers: {
+      proudAccomplishment: "My Sport & Human Performance classes and team experiences have made me interested in coaching and youth fitness.",
+      plansClarity: "I am considering exercise science, and I want to learn whether I enjoy working with younger students.",
+      nextSteps: "Confirm a supervised after-school placement and develop the first activity plan with a mentor.",
+      supportNeeded: "Help identifying a site mentor and confirming transportation and child-safety requirements."
+    }
+  },
   capstoneProposal: {
     projectTitle: "Youth Basketball Biomechanics & Injury Prevention Clinic",
     projectDescription: "A 6-week structured clinic delivering dynamic warm-up protocols and lower-extremity stability training (focusing on ankle and knee injury reduction) for UHS junior varsity and middle school student-athletes. The program includes baseline jump/landing assessments, weekly biomechanics coaching sessions, and a student-athlete take-home movement routine.",
@@ -379,6 +390,13 @@ function computeDeGrantSummary(records) {
 
 const UHS_PROGRAM_OF_STUDIES_URL = "https://drive.google.com/file/d/1R9LnylpFcMbTPsFIqzqu9Ub_gvaLAOIF/view?usp=sharing";
 
+const ANNUAL_REVIEW_PROMPTS = [
+  { key: "proudAccomplishment", label: "What accomplishment or experience from your time at UHS are you most proud of?" },
+  { key: "plansClarity", label: "How have your postsecondary, career, major, or Capstone plans changed or become clearer?" },
+  { key: "nextSteps", label: "What are your most important next steps for a successful transition after graduation?" },
+  { key: "supportNeeded", label: "What support, information, or connections would help you take the next step?" }
+];
+
 const UHS_PATHWAY_OPTIONS = [
   "Engineering",
   "Entrepreneurship",
@@ -496,6 +514,14 @@ function loadState(userId) {
           ...INITIAL_DB.studentProfiles,
           ...(parsed.studentProfiles || {}),
           pathway: LEGACY_PATHWAY_MAP[parsed.studentProfiles?.pathway] || parsed.studentProfiles?.pathway || INITIAL_DB.studentProfiles.pathway
+        },
+        annualReview: {
+          ...INITIAL_DB.annualReview,
+          ...(parsed.annualReview || {}),
+          answers: {
+            ...INITIAL_DB.annualReview.answers,
+            ...((parsed.annualReview && parsed.annualReview.answers) || {})
+          }
         },
         academicRecords: {
           ...INITIAL_DB.academicRecords,
@@ -712,6 +738,9 @@ function TigerNavigatorApp() {
   const [planCustomCourseName, setPlanCustomCourseName] = useState("");
   const [planCourseGrade, setPlanCourseGrade] = useState(12);
   const [planCourseCredits, setPlanCourseCredits] = useState(1.0);
+  // Annual review reflection prompts draft state
+  const [annualReviewDraft, setAnnualReviewDraft] = useState(() => ({ ...db.annualReview.answers }));
+  const [annualReviewDirty, setAnnualReviewDirty] = useState(false);
 
   useEffect(() => {
     if (!authBridge) return;
@@ -748,6 +777,8 @@ function TigerNavigatorApp() {
     setSimActSci(merged.academicRecords.actScience);
     setSimService(merged.academicRecords.serviceHours);
     setSimDeCount(merged.dualEnrollmentRecords.length);
+    setAnnualReviewDraft({ ...merged.annualReview.answers });
+    setAnnualReviewDirty(false);
     if (authState.user.role !== "educator") {
       setActiveTab((prev) => (prev === "educator" ? "home" : prev));
     }
@@ -1004,6 +1035,8 @@ function TigerNavigatorApp() {
     setSimActSci(fresh.academicRecords.actScience);
     setSimService(fresh.academicRecords.serviceHours);
     setSimDeCount(fresh.dualEnrollmentRecords.length);
+    setAnnualReviewDraft({ ...fresh.annualReview.answers });
+    setAnnualReviewDirty(false);
     showNotification(
       authState.mode === "meteor"
         ? "Local workspace draft reset to defaults."
@@ -1207,6 +1240,51 @@ function TigerNavigatorApp() {
       };
     });
     showNotification("Removed course from 4-Year Academic Plan.");
+  }
+
+  function formatShortDate(dateObj = new Date()) {
+    return dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function handleAnnualReviewChange(promptKey, value) {
+    setAnnualReviewDraft(prev => ({ ...prev, [promptKey]: value }));
+    setAnnualReviewDirty(true);
+  }
+
+  function handleSaveAnnualReviewDraft() {
+    const savedDate = formatShortDate();
+    setDb(prev => ({
+      ...prev,
+      annualReview: {
+        ...prev.annualReview,
+        status: prev.annualReview.status === "completed" ? "completed" : "draft",
+        lastSavedDate: savedDate,
+        answers: { ...annualReviewDraft }
+      }
+    }));
+    setAnnualReviewDirty(false);
+    showNotification("Annual review draft saved.");
+  }
+
+  function handleCompleteAnnualReview() {
+    const allAnswered = ANNUAL_REVIEW_PROMPTS.every(p => String(annualReviewDraft[p.key] || "").trim().length > 0);
+    if (!allAnswered) {
+      showNotification("Please answer all four reflection prompts before completing your annual review.");
+      return;
+    }
+    const savedDate = formatShortDate();
+    setDb(prev => ({
+      ...prev,
+      currentUser: { ...prev.currentUser, reviewStatus: "Annual review complete" },
+      annualReview: {
+        ...prev.annualReview,
+        status: "completed",
+        lastSavedDate: savedDate,
+        answers: { ...annualReviewDraft }
+      }
+    }));
+    setAnnualReviewDirty(false);
+    showNotification("Annual review marked complete!");
   }
 
   // Render Top Header
@@ -2012,6 +2090,66 @@ function TigerNavigatorApp() {
           ),
           e("p", { style: { fontSize: "0.83rem", color: "var(--text-muted)", marginTop: "0.5rem" } },
             "Note: Editing official GPA or ACT scores marks the record as 'Pending Educator Verification' until confirmed by a UHS counselor."
+          )
+        ),
+
+        // Annual Review Reflection Questions Card (matches UHS Annual Review prompts)
+        e("div", { className: "card-panel" },
+          e("div", { className: "card-panel-header" },
+            e("div", null,
+              e("h3", null, `${db.annualReview.schoolYear} annual review - Grade ${db.currentUser.grade}`),
+              e("p", { style: { fontSize: "0.86rem", color: "var(--text-muted)" } },
+                "Save a draft at any time. Mark it complete after all four prompts have been answered."
+              )
+            ),
+            e("span", { className: `badge ${db.annualReview.status === "completed" ? "badge-success" : "badge-warning"}` },
+              db.annualReview.status === "completed" ? "Completed — Annual review submitted" : "Draft - review due"
+            )
+          ),
+          ANNUAL_REVIEW_PROMPTS.map(prompt =>
+            e("div", { key: prompt.key, className: "form-group" },
+              e("label", { htmlFor: `annual-review-${prompt.key}` }, prompt.label),
+              e("textarea", {
+                id: `annual-review-${prompt.key}`,
+                className: "form-control",
+                rows: 3,
+                value: annualReviewDraft[prompt.key] || "",
+                onChange: ev => handleAnnualReviewChange(prompt.key, ev.target.value)
+              })
+            )
+          ),
+          e("div", {
+            style: {
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "0.75rem",
+              marginTop: "0.5rem",
+              paddingTop: "0.85rem",
+              borderTop: "1px solid var(--border-color)"
+            }
+          },
+            e("span", { style: { fontSize: "0.83rem", color: "var(--text-muted)" } },
+              db.annualReview.status === "completed"
+                ? `Completed ${db.annualReview.lastSavedDate}`
+                : `Draft last saved ${db.annualReview.lastSavedDate}`
+            ),
+            e("div", { style: { display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" } },
+              e("span", { style: { fontSize: "0.83rem", color: annualReviewDirty ? "var(--warning)" : "var(--text-muted)", fontWeight: annualReviewDirty ? 600 : 400 } },
+                annualReviewDirty ? "Unsaved changes" : "No unsaved changes"
+              ),
+              e("button", {
+                type: "button",
+                className: "btn btn-outline",
+                onClick: handleSaveAnnualReviewDraft
+              }, "Save draft"),
+              e("button", {
+                type: "button",
+                className: "btn btn-primary",
+                onClick: handleCompleteAnnualReview
+              }, "Complete annual review")
+            )
           )
         ),
 
@@ -3495,7 +3633,7 @@ function TigerNavigatorApp() {
             )
           ),
           e("p", { style: { fontSize: "0.88rem", color: "var(--text-muted)", marginBottom: "1rem" } },
-            `Student: Pouncer (${db.currentUser.cohort}) · Unweighted GPA: ${db.academicRecords.unweightedGpa} · ACT Composite: ${db.academicRecords.actComposite} · Service Hours: ${db.academicRecords.serviceHours}`
+            `Student: ${db.currentUser.name} (${db.currentUser.cohort}) · Unweighted GPA: ${db.academicRecords.unweightedGpa} · ACT Composite: ${db.academicRecords.actComposite} · Service Hours: ${db.academicRecords.serviceHours} · Annual Review: ${db.annualReview.status === "completed" ? "Completed" : "Draft - review due"}`
           ),
           e("div", { style: { display: "flex", gap: "0.65rem", flexWrap: "wrap", marginBottom: "1.2rem" } },
             e("button", {
