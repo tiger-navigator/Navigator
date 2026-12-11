@@ -2762,14 +2762,9 @@ function TigerNavigatorApp() {
       e("div", { className: "capstone-subnav no-print" },
         e("button", {
           type: "button",
-          className: `capstone-subnav-btn ${capstoneSubTab === "proposal" ? "active" : ""}`,
+          className: `capstone-subnav-btn ${(capstoneSubTab === "proposal" || capstoneSubTab === "timeline") ? "active" : ""}`,
           onClick: () => setCapstoneSubTab("proposal")
         }, "Official Proposal Form (PDF Rework)"),
-        e("button", {
-          type: "button",
-          className: `capstone-subnav-btn ${capstoneSubTab === "timeline" ? "active" : ""}`,
-          onClick: () => setCapstoneSubTab("timeline")
-        }, `Month-by-Month Timeline (${timeline.length} Months)`),
         e("button", {
           type: "button",
           className: `capstone-subnav-btn ${capstoneSubTab === "reflections" ? "active" : ""}`,
