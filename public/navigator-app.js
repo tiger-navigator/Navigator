@@ -350,6 +350,8 @@ function computeDeGrantSummary(records) {
   return { rows, totalUsedGrants, remainingGrants, tenthGradeCourses };
 }
 
+const UHS_PROGRAM_OF_STUDIES_URL = "https://drive.google.com/file/d/1R9LnylpFcMbTPsFIqzqu9Ub_gvaLAOIF/view?usp=sharing";
+
 const UHS_PATHWAY_OPTIONS = [
   "Engineering",
   "Entrepreneurship",
@@ -1391,7 +1393,14 @@ function TigerNavigatorApp() {
           e("strong", null, "Planning tool only: "),
           "Planned credits are not earned credits. PowerSchool remains the official graduation record."
         ),
-        e("span", { className: "badge badge-navy" }, "2026–27 Catalog")
+        e("a", {
+          href: UHS_PROGRAM_OF_STUDIES_URL,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          className: "badge badge-navy",
+          style: { textDecoration: "none", cursor: "pointer" },
+          title: "Open UHS 2026–27 Program of Studies PDF"
+        }, "2026–27 Catalog ↗")
       ),
 
       // Exact 3 Sub-tabs from Screenshots 1 & 2
@@ -1477,7 +1486,14 @@ function TigerNavigatorApp() {
               "22-credit minimum for the Class of 2027; Computer Science is not required."
             )
           ),
-          e("span", { className: "badge badge-navy" }, "2026-27 catalog")
+          e("a", {
+            href: UHS_PROGRAM_OF_STUDIES_URL,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            className: "badge badge-navy",
+            style: { textDecoration: "none", cursor: "pointer" },
+            title: "Open UHS 2026–27 Program of Studies PDF"
+          }, "2026-27 catalog ↗")
         ),
         e("div", { className: "metrics-grid", style: { marginTop: "0.75rem", marginBottom: "1rem" } },
           e("div", { className: "metric-card" },
