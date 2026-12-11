@@ -312,12 +312,12 @@ body {
 }
 
 .hero-eyebrow {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--uhs-navy);
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.45rem;
 }
 
 .hero-title {
@@ -335,8 +335,8 @@ body {
 }
 
 .hero-mascot {
-  width: 96px;
-  height: 96px;
+  width: 152px;
+  height: 152px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -834,6 +834,10 @@ textarea.form-control {
   .hero-banner {
     flex-direction: column-reverse;
     align-items: flex-start;
+  }
+  .hero-mascot {
+    width: 112px;
+    height: 112px;
   }
 }
 
