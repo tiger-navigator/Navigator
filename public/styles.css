@@ -344,7 +344,7 @@ body {
 /* Metric Strip */
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   gap: 1rem;
   margin-bottom: 1.75rem;
 }
@@ -369,6 +369,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.metric-card .metric-label .badge {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .metric-card .metric-value {
@@ -587,11 +594,15 @@ textarea.form-control {
 .badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   gap: 0.3rem;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.25;
+  max-width: 100%;
 }
 
 .badge-navy {
