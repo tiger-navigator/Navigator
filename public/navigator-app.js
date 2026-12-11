@@ -157,6 +157,33 @@ const INITIAL_DB = {
       { subject: "Fine Arts", earned: 1.0, required: 1.0 },
       { subject: "Wellness", earned: 1.5, required: 1.5 },
       { subject: "Personal Finance", earned: 0.5, required: 0.5 }
+    ],
+    fourYearCourses: [
+      { id: "fy1", subject: "English", name: "English I", credits: 1.0, gradeLevel: 9 },
+      { id: "fy2", subject: "English", name: "English II", credits: 1.0, gradeLevel: 10 },
+      { id: "fy3", subject: "English", name: "English III", credits: 1.0, gradeLevel: 11 },
+      { id: "fy4", subject: "English", name: "English IV", credits: 1.0, gradeLevel: 12 },
+      { id: "fy5", subject: "Mathematics", name: "Algebra I", credits: 1.0, gradeLevel: 9 },
+      { id: "fy6", subject: "Mathematics", name: "Geometry", credits: 1.0, gradeLevel: 10 },
+      { id: "fy7", subject: "Mathematics", name: "Algebra II", credits: 1.0, gradeLevel: 11 },
+      { id: "fy8", subject: "Mathematics", name: "Precalculus", credits: 1.0, gradeLevel: 12 },
+      { id: "fy9", subject: "Science", name: "Biology", credits: 1.0, gradeLevel: 9 },
+      { id: "fy10", subject: "Science", name: "Chemistry", credits: 1.0, gradeLevel: 10 },
+      { id: "fy11", subject: "Social Studies", name: "World History and Geography", credits: 1.0, gradeLevel: 9 },
+      { id: "fy12", subject: "Social Studies", name: "United States History", credits: 1.0, gradeLevel: 11 },
+      { id: "fy13", subject: "Social Studies", name: "Government and Economics", credits: 1.0, gradeLevel: 12 },
+      { id: "fy14", subject: "World Languages", name: "Spanish I", credits: 1.0, gradeLevel: 9 },
+      { id: "fy15", subject: "World Languages", name: "Spanish II", credits: 1.0, gradeLevel: 10 },
+      { id: "fy16", subject: "Fine Arts", name: "Visual Arts I", credits: 1.0, gradeLevel: 10 },
+      { id: "fy17", subject: "Personal Finance", name: "Personal Finance", credits: 0.5, gradeLevel: 12 },
+      { id: "fy18", subject: "Pathway (Sport & Human Perf.)", name: "Foundations of Sport and Human Performance", credits: 1.0, gradeLevel: 10 },
+      { id: "fy19", subject: "Pathway (Sport & Human Perf.)", name: "Exercise Science", credits: 1.0, gradeLevel: 11 },
+      { id: "fy20", subject: "Pathway (Sport & Human Perf.)", name: "Coaching and Youth Leadership", credits: 1.0, gradeLevel: 12 },
+      { id: "fy21", subject: "Wellness", name: "Wellness and Physical Education", credits: 1.0, gradeLevel: 9 },
+      { id: "fy22", subject: "Wellness", name: "Lifetime Fitness", credits: 0.5, gradeLevel: 11 },
+      { id: "fy23", subject: "Elective", name: "Oral Communications", credits: 1.0, gradeLevel: 10 },
+      { id: "fy24", subject: "Elective", name: "Youth Sport Internship", credits: 1.0, gradeLevel: 11 },
+      { id: "fy25", subject: "Elective", name: "Senior Capstone Seminar", credits: 2.0, gradeLevel: 12 }
     ]
   },
   eligibilityRules: {
@@ -369,6 +396,90 @@ const LEGACY_PATHWAY_MAP = {
   "Visual & Performing Arts": "Fine Arts (Focus Area)"
 };
 
+const FOUR_YEAR_COURSE_CATALOG = {
+  "Science": [
+    { name: "Anatomy & Physiology", credits: 1.0 },
+    { name: "Physics", credits: 1.0 },
+    { name: "Environmental Science", credits: 1.0 },
+    { name: "AP Biology", credits: 1.0 },
+    { name: "DE Intro to Exercise Science (ESMS 2015)", credits: 1.0 }
+  ],
+  "English": [
+    { name: "English I", credits: 1.0 },
+    { name: "English II", credits: 1.0 },
+    { name: "English III", credits: 1.0 },
+    { name: "English IV", credits: 1.0 },
+    { name: "DE English Composition I (ENGL 1010)", credits: 1.0 },
+    { name: "DE English Composition II (ENGL 1020)", credits: 1.0 }
+  ],
+  "Mathematics": [
+    { name: "Algebra I", credits: 1.0 },
+    { name: "Geometry", credits: 1.0 },
+    { name: "Algebra II", credits: 1.0 },
+    { name: "Precalculus", credits: 1.0 },
+    { name: "Statistics", credits: 1.0 },
+    { name: "DE College Algebra (MATH 1710)", credits: 1.0 }
+  ],
+  "Social Studies": [
+    { name: "World History and Geography", credits: 1.0 },
+    { name: "United States History", credits: 1.0 },
+    { name: "Government and Economics", credits: 1.0 },
+    { name: "AP Psychology", credits: 1.0 },
+    { name: "DE General Psychology (PSYC 1030)", credits: 1.0 }
+  ],
+  "World Languages": [
+    { name: "Spanish I", credits: 1.0 },
+    { name: "Spanish II", credits: 1.0 },
+    { name: "Spanish III", credits: 1.0 },
+    { name: "French I", credits: 1.0 },
+    { name: "French II", credits: 1.0 }
+  ],
+  "Pathway (Sport & Human Perf.)": [
+    { name: "Foundations of Sport and Human Performance", credits: 1.0 },
+    { name: "Exercise Science", credits: 1.0 },
+    { name: "Coaching and Youth Leadership", credits: 1.0 },
+    { name: "Pathway Focus Elective", credits: 1.0 }
+  ],
+  "Fine Arts": [
+    { name: "Visual Arts I", credits: 1.0 },
+    { name: "Band / Instrumental Music", credits: 1.0 },
+    { name: "Choir / Vocal Music", credits: 1.0 },
+    { name: "Theater Arts", credits: 1.0 }
+  ],
+  "Wellness": [
+    { name: "Wellness and Physical Education", credits: 1.0 },
+    { name: "Lifetime Fitness", credits: 0.5 },
+    { name: "Physical Education II", credits: 0.5 }
+  ],
+  "Personal Finance": [
+    { name: "Personal Finance", credits: 0.5 }
+  ],
+  "Elective": [
+    { name: "Oral Communications", credits: 1.0 },
+    { name: "Youth Sport Internship", credits: 1.0 },
+    { name: "Senior Capstone Seminar", credits: 2.0 },
+    { name: "AP Computer Science Principles", credits: 1.0 },
+    { name: "ACT Prep & College Readiness", credits: 0.5 }
+  ]
+};
+
+function computeFourYearPlanSummary(courses, subjectTemplates, minimumCredits) {
+  const list = Array.isArray(courses) ? courses : [];
+  const plannedCredits = list.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
+  const coursesPlanned = list.length;
+  const remainingToMin = Math.max(0, (Number(minimumCredits) || 22) - plannedCredits).toFixed(1);
+  const subjects = (subjectTemplates || []).map(item => {
+    const earned = list
+      .filter(c => c.subject === item.subject)
+      .reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
+    const note = earned >= item.required
+      ? ""
+      : item.note || `Need ${(item.required - earned).toFixed(1)} credit`;
+    return { ...item, earned, note };
+  });
+  return { plannedCredits, coursesPlanned, remainingToMin, subjects };
+}
+
 function getStorageKey(userId) {
   return userId ? `tiger_navigator_v1_${userId}` : "tiger_navigator_v1";
 }
@@ -388,7 +499,10 @@ function loadState(userId) {
         },
         academicRecords: {
           ...INITIAL_DB.academicRecords,
-          ...(parsed.academicRecords || {})
+          ...(parsed.academicRecords || {}),
+          fourYearCourses: (parsed.academicRecords && Array.isArray(parsed.academicRecords.fourYearCourses) && parsed.academicRecords.fourYearCourses.length > 0)
+            ? parsed.academicRecords.fourYearCourses
+            : INITIAL_DB.academicRecords.fourYearCourses
         },
         dualEnrollmentRecords: (Array.isArray(parsed.dualEnrollmentRecords) ? parsed.dualEnrollmentRecords : INITIAL_DB.dualEnrollmentRecords)
           .map(r => ({ gradeLevel: r.gradeLevel || "11th/12th", grantsUsed: Number(r.grantsUsed) === 2 ? 2 : 1, ...r })),
@@ -592,6 +706,12 @@ function TigerNavigatorApp() {
   const [deCourseGradeLevel, setDeCourseGradeLevel] = useState("12th");
   const [deCourseStatus, setDeCourseStatus] = useState("Planned");
   const [deCourseGrants, setDeCourseGrants] = useState(2);
+  // 4-Year Plan course builder
+  const [planCourseSubject, setPlanCourseSubject] = useState("Science");
+  const [planCoursePreset, setPlanCoursePreset] = useState("Anatomy & Physiology");
+  const [planCustomCourseName, setPlanCustomCourseName] = useState("");
+  const [planCourseGrade, setPlanCourseGrade] = useState(12);
+  const [planCourseCredits, setPlanCourseCredits] = useState(1.0);
 
   useEffect(() => {
     if (!authBridge) return;
@@ -1042,6 +1162,53 @@ function TigerNavigatorApp() {
     showNotification("Removed course from TSAC Grant Tracker.");
   }
 
+  function handleAddPlanCourse(ev) {
+    ev.preventDefault();
+    const name = planCoursePreset === "__custom__" ? planCustomCourseName.trim() : planCoursePreset;
+    if (!name) return;
+    const credits = Number(planCourseCredits) || 1.0;
+    const gradeLevel = parseInt(planCourseGrade, 10) || 12;
+    const added = {
+      id: "fy_" + Date.now(),
+      subject: planCourseSubject,
+      name,
+      credits,
+      gradeLevel
+    };
+    setDb(prev => {
+      const nextCourses = [...(prev.academicRecords.fourYearCourses || []), added];
+      const nextSummary = computeFourYearPlanSummary(nextCourses, prev.academicRecords.creditsBySubject, prev.academicRecords.minimumCredits);
+      return {
+        ...prev,
+        academicRecords: {
+          ...prev.academicRecords,
+          fourYearCourses: nextCourses,
+          plannedCredits: nextSummary.plannedCredits,
+          coursesPlanned: nextSummary.coursesPlanned
+        }
+      };
+    });
+    setPlanCustomCourseName("");
+    showNotification(`Added ${name} (${credits.toFixed(1)} cr) to Grade ${gradeLevel} plan.`);
+  }
+
+  function handleRemovePlanCourse(id) {
+    setDb(prev => {
+      const nextCourses = (prev.academicRecords.fourYearCourses || []).filter(c => c.id !== id);
+      const nextSummary = computeFourYearPlanSummary(nextCourses, prev.academicRecords.creditsBySubject, prev.academicRecords.minimumCredits);
+      return {
+        ...prev,
+        academicRecords: {
+          ...prev.academicRecords,
+          fourYearCourses: nextCourses,
+          plannedCredits: nextSummary.plannedCredits,
+          coursesPlanned: nextSummary.coursesPlanned
+        }
+      };
+    });
+    showNotification("Removed course from 4-Year Academic Plan.");
+  }
+
   // Render Top Header
   const navItems = [
     { id: "home", label: "Home" },
@@ -1239,6 +1406,13 @@ function TigerNavigatorApp() {
   function renderHome() {
     const grantSummary = computeDeGrantSummary(db.dualEnrollmentRecords);
     const remainingGrantCourses = grantSummary.remainingGrants;
+    const planSummary = computeFourYearPlanSummary(
+      db.academicRecords.fourYearCourses,
+      db.academicRecords.creditsBySubject,
+      db.academicRecords.minimumCredits
+    );
+    const scienceRow = planSummary.subjects.find(s => s.subject === "Science") || { earned: 2.0, required: 3.0 };
+    const scienceShort = Math.max(0, scienceRow.required - scienceRow.earned);
     return e("div", null,
       // Hero greeting matching Screenshot 3 with official UHS Tiger Logo
       e("div", { className: "hero-banner" },
@@ -1273,10 +1447,12 @@ function TigerNavigatorApp() {
         e("div", { className: "metric-card", onClick: () => setActiveTab("plan"), style: { cursor: "pointer" } },
           e("div", { className: "metric-label" },
             e("span", null, "Graduation Credits"),
-            e("span", { className: "badge badge-warning" }, "1 Lab Sci Needed")
+            e("span", { className: `badge ${scienceShort > 0 ? "badge-warning" : "badge-success"}` },
+              scienceShort > 0 ? `${scienceShort.toFixed(1)} Lab Sci Needed` : "Benchmarks Met"
+            )
           ),
-          e("div", { className: "metric-value" }, `${db.academicRecords.plannedCredits.toFixed(1)} / ${db.academicRecords.minimumCredits}`),
-          e("div", { className: "metric-sub" }, "22-credit minimum · Science at 2.0 / 3.0")
+          e("div", { className: "metric-value" }, `${planSummary.plannedCredits.toFixed(1)} / ${db.academicRecords.minimumCredits}`),
+          e("div", { className: "metric-sub" }, `22-credit minimum · Science at ${scienceRow.earned.toFixed(1)} / ${scienceRow.required.toFixed(1)}`)
         ),
         e("div", { className: "metric-card", onClick: () => setActiveTab("de_grant"), style: { cursor: "pointer" } },
           e("div", { className: "metric-label" },
@@ -1375,7 +1551,15 @@ function TigerNavigatorApp() {
 
   // Render View 2: High School & Beyond Plan (Directly incorporates Screenshots 1 & 2!)
   function renderPlan() {
-    const remainingToMin = Math.max(0, db.academicRecords.minimumCredits - db.academicRecords.plannedCredits).toFixed(1);
+    const planCourses = db.academicRecords.fourYearCourses || [];
+    const planSummary = computeFourYearPlanSummary(
+      planCourses,
+      db.academicRecords.creditsBySubject,
+      db.academicRecords.minimumCredits
+    );
+    const remainingToMin = planSummary.remainingToMin;
+    const subjectOptions = Object.keys(FOUR_YEAR_COURSE_CATALOG);
+    const catalogCoursesForSubject = FOUR_YEAR_COURSE_CATALOG[planCourseSubject] || [];
 
     return e("div", null,
       e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "0.5rem" } },
@@ -1498,7 +1682,7 @@ function TigerNavigatorApp() {
         e("div", { className: "metrics-grid", style: { marginTop: "0.75rem", marginBottom: "1rem" } },
           e("div", { className: "metric-card" },
             e("div", { className: "metric-label" }, "Planned credits"),
-            e("div", { className: "metric-value" }, db.academicRecords.plannedCredits.toFixed(1))
+            e("div", { className: "metric-value" }, planSummary.plannedCredits.toFixed(1))
           ),
           e("div", { className: "metric-card" },
             e("div", { className: "metric-label" }, "Minimum"),
@@ -1506,7 +1690,7 @@ function TigerNavigatorApp() {
           ),
           e("div", { className: "metric-card" },
             e("div", { className: "metric-label" }, "Courses planned"),
-            e("div", { className: "metric-value" }, db.academicRecords.coursesPlanned)
+            e("div", { className: "metric-value" }, planSummary.coursesPlanned)
           ),
           e("div", { className: "metric-card" },
             e("div", { className: "metric-label" }, "Remaining to minimum"),
@@ -1514,7 +1698,7 @@ function TigerNavigatorApp() {
           )
         ),
         e("div", { className: "credit-rows" },
-          db.academicRecords.creditsBySubject.map((item, idx) => {
+          planSummary.subjects.map((item, idx) => {
             const isComplete = item.earned >= item.required;
             return e("div", { key: idx, className: "credit-row" },
               e("div", null,
@@ -1526,6 +1710,160 @@ function TigerNavigatorApp() {
               )
             );
           })
+        ),
+
+        // Interactive 4-Year Course Selector & Grade-by-Grade Builder
+        e("div", { style: { marginTop: "1.75rem", paddingTop: "1.35rem", borderTop: "1px solid var(--border-color)" } },
+          e("div", { className: "card-panel-header" },
+            e("div", null,
+              e("h3", null, "Build Your Four-Year Course Plan (Grades 9–12)"),
+              e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)", marginTop: "0.2rem" } },
+                "Select courses by subject and grade level. Planned credits and graduation progress update automatically."
+              )
+            ),
+            e("span", { className: "badge badge-success" }, "Auto-Saved to Plan")
+          ),
+          e("form", {
+            onSubmit: handleAddPlanCourse,
+            style: {
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "0.65rem",
+              alignItems: "flex-end",
+              background: "#f8fafc",
+              border: "1px solid var(--border-color)",
+              borderRadius: "10px",
+              padding: "0.9rem",
+              marginBottom: "1.15rem"
+            }
+          },
+            e("div", { className: "form-group", style: { flex: "1.2 1 170px", marginBottom: 0 } },
+              e("label", null, "Subject Area"),
+              e("select", {
+                className: "form-control",
+                value: planCourseSubject,
+                onChange: ev => {
+                  const subj = ev.target.value;
+                  setPlanCourseSubject(subj);
+                  const first = (FOUR_YEAR_COURSE_CATALOG[subj] || [])[0];
+                  if (first) {
+                    setPlanCoursePreset(first.name);
+                    setPlanCourseCredits(first.credits);
+                  } else {
+                    setPlanCoursePreset("__custom__");
+                  }
+                }
+              },
+                subjectOptions.map(subj => e("option", { key: subj, value: subj }, subj))
+              )
+            ),
+            e("div", { className: "form-group", style: { flex: "2 1 220px", marginBottom: 0 } },
+              e("label", null, "Select Course"),
+              e("select", {
+                className: "form-control",
+                value: planCoursePreset,
+                onChange: ev => {
+                  const val = ev.target.value;
+                  setPlanCoursePreset(val);
+                  const found = catalogCoursesForSubject.find(c => c.name === val);
+                  if (found) setPlanCourseCredits(found.credits);
+                }
+              },
+                catalogCoursesForSubject.map(c =>
+                  e("option", { key: c.name, value: c.name }, `${c.name} (${c.credits.toFixed(1)} cr)`)
+                ),
+                e("option", { value: "__custom__" }, "Custom Course...")
+              )
+            ),
+            planCoursePreset === "__custom__" && e("div", { className: "form-group", style: { flex: "2 1 180px", marginBottom: 0 } },
+              e("label", null, "Custom Course Name"),
+              e("input", {
+                type: "text",
+                required: true,
+                className: "form-control",
+                placeholder: "e.g., AP Chemistry",
+                value: planCustomCourseName,
+                onChange: ev => setPlanCustomCourseName(ev.target.value)
+              })
+            ),
+            e("div", { className: "form-group", style: { flex: "0.8 1 115px", marginBottom: 0 } },
+              e("label", null, "Grade Level"),
+              e("select", {
+                className: "form-control",
+                value: planCourseGrade,
+                onChange: ev => setPlanCourseGrade(parseInt(ev.target.value, 10))
+              },
+                e("option", { value: 9 }, "Grade 9"),
+                e("option", { value: 10 }, "Grade 10"),
+                e("option", { value: 11 }, "Grade 11"),
+                e("option", { value: 12 }, "Grade 12")
+              )
+            ),
+            e("div", { className: "form-group", style: { flex: "0.8 1 105px", marginBottom: 0 } },
+              e("label", null, "Credits"),
+              e("select", {
+                className: "form-control",
+                value: planCourseCredits,
+                onChange: ev => setPlanCourseCredits(parseFloat(ev.target.value))
+              },
+                e("option", { value: 0.5 }, "0.5 cr"),
+                e("option", { value: 1.0 }, "1.0 cr"),
+                e("option", { value: 1.5 }, "1.5 cr"),
+                e("option", { value: 2.0 }, "2.0 cr")
+              )
+            ),
+            e("button", { type: "submit", className: "btn btn-primary" }, "+ Add Course")
+          ),
+          e("div", { className: "grid-2" },
+            [9, 10, 11, 12].map(gradeNum => {
+              const gradeCourses = planCourses.filter(c => Number(c.gradeLevel) === gradeNum);
+              const gradeCredits = gradeCourses.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
+              return e("div", {
+                key: gradeNum,
+                style: {
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "10px",
+                  padding: "1rem",
+                  background: "#f8fafc"
+                }
+              },
+                e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.65rem" } },
+                  e("strong", { style: { fontSize: "0.96rem", color: "var(--uhs-navy-dark)" } }, `Grade ${gradeNum}`),
+                  e("span", { className: "badge badge-navy" }, `${gradeCourses.length} courses · ${gradeCredits.toFixed(1)} cr`)
+                ),
+                gradeCourses.length === 0
+                  ? e("p", { style: { fontSize: "0.82rem", color: "var(--text-muted)" } }, "No courses planned for this grade yet.")
+                  : e("div", { style: { display: "flex", flexDirection: "column", gap: "0.45rem" } },
+                      gradeCourses.map(c =>
+                        e("div", {
+                          key: c.id,
+                          style: {
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "0.5rem",
+                            background: "#ffffff",
+                            border: "1px solid var(--border-color)",
+                            borderRadius: "8px",
+                            padding: "0.5rem 0.65rem"
+                          }
+                        },
+                          e("div", { style: { minWidth: 0 } },
+                            e("div", { style: { fontWeight: 600, fontSize: "0.85rem" } }, c.name),
+                            e("div", { style: { fontSize: "0.75rem", color: "var(--text-muted)" } }, `${c.subject} · ${Number(c.credits).toFixed(1)} cr`)
+                          ),
+                          e("button", {
+                            type: "button",
+                            className: "btn btn-subtle",
+                            style: { padding: "0.2rem 0.45rem", fontSize: "0.74rem", color: "var(--danger)", flexShrink: 0 },
+                            onClick: () => handleRemovePlanCourse(c.id)
+                          }, "Remove")
+                        )
+                      )
+                    )
+              );
+            })
+          )
         )
       ),
 
