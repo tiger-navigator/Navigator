@@ -2,7 +2,7 @@ name: Deploy Tiger Navigator to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "12-11-26"]
   workflow_dispatch:
 
 permissions:
