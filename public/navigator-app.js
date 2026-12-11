@@ -1866,157 +1866,279 @@ function TigerNavigatorApp() {
         )
       ),
 
-      // Sub-tab 3: Annual review & Academic Profile Editor
-      planSubTab === "annual_review" && e("div", { className: "card-panel" },
-        e("div", { className: "card-panel-header" },
-          e("div", null,
-            e("h3", null, "Student Academic Profile & Annual Counselor Review"),
-            e("p", { style: { fontSize: "0.86rem", color: "var(--text-muted)" } },
-              "Update your academic records for optional counselor verification."
+      // Sub-tab 3: Annual review & Academic Profile Editor + Dual Enrollment Eligibility Sandbox
+      planSubTab === "annual_review" && e("div", null,
+        e("div", { className: "card-panel" },
+          e("div", { className: "card-panel-header" },
+            e("div", null,
+              e("h3", null, "Student Academic Profile & Annual Counselor Review"),
+              e("p", { style: { fontSize: "0.86rem", color: "var(--text-muted)" } },
+                "Update your academic records for optional counselor verification."
+              )
+            ),
+            e("span", { className: `badge ${db.currentUser.verifiedByEducator ? "badge-success" : "badge-warning"}` },
+              db.currentUser.verifiedByEducator ? `Verified (${db.currentUser.verifiedDate})` : "Unverified — Pending Review"
             )
           ),
-          e("span", { className: `badge ${db.currentUser.verifiedByEducator ? "badge-success" : "badge-warning"}` },
-            db.currentUser.verifiedByEducator ? `Verified (${db.currentUser.verifiedDate})` : "Unverified — Pending Review"
-          )
-        ),
-        e("div", { className: "grid-2" },
-          e("div", { className: "form-group" },
-            e("label", null, "Unweighted GPA (4.0 scale)"),
-            e("input", {
-              type: "number",
-              step: "0.01",
-              min: "0",
-              max: "4.0",
-              className: "form-control",
-              value: db.academicRecords.unweightedGpa,
-              onChange: ev => {
-                const val = parseFloat(ev.target.value) || 0;
-                setDb(p => ({
-                  ...p,
-                  currentUser: { ...p.currentUser, verifiedByEducator: false },
-                  academicRecords: { ...p.academicRecords, unweightedGpa: val }
-                }));
-                setSimGpa(val);
-              }
-            })
-          ),
-          e("div", { className: "form-group" },
-            e("label", null, "ACT Composite Score"),
-            e("input", {
-              type: "number",
-              min: "1",
-              max: "36",
-              className: "form-control",
-              value: db.academicRecords.actComposite,
-              onChange: ev => {
-                const val = parseInt(ev.target.value, 10) || 1;
-                setDb(p => ({
-                  ...p,
-                  currentUser: { ...p.currentUser, verifiedByEducator: false },
-                  academicRecords: { ...p.academicRecords, actComposite: val }
-                }));
-                setSimActComp(val);
-              }
-            })
-          )
-        ),
-        e("div", { className: "form-group" },
-          e("label", null, "ACT Subscores (English, Math, Reading, Science)"),
-          e("div", { className: "act-subscores-grid" },
-            e("div", { className: "act-subscore-field" },
-              e("label", { htmlFor: "act-english-input" }, "English"),
+          e("div", { className: "grid-2" },
+            e("div", { className: "form-group" },
+              e("label", null, "Unweighted GPA (4.0 scale)"),
               e("input", {
-                id: "act-english-input",
                 type: "number",
-                min: "1",
-                max: "36",
+                step: "0.01",
+                min: "0",
+                max: "4.0",
                 className: "form-control",
-                title: "ACT English",
-                value: db.academicRecords.actEnglish,
+                value: db.academicRecords.unweightedGpa,
                 onChange: ev => {
-                  const val = parseInt(ev.target.value, 10) || 1;
+                  const val = parseFloat(ev.target.value) || 0;
                   setDb(p => ({
                     ...p,
                     currentUser: { ...p.currentUser, verifiedByEducator: false },
-                    academicRecords: { ...p.academicRecords, actEnglish: val }
+                    academicRecords: { ...p.academicRecords, unweightedGpa: val }
                   }));
-                  setSimActEng(val);
+                  setSimGpa(val);
                 }
               })
             ),
-            e("div", { className: "act-subscore-field" },
-              e("label", { htmlFor: "act-math-input" }, "Math"),
+            e("div", { className: "form-group" },
+              e("label", null, "ACT Composite Score"),
               e("input", {
-                id: "act-math-input",
                 type: "number",
                 min: "1",
                 max: "36",
                 className: "form-control",
-                title: "ACT Math",
-                value: db.academicRecords.actMath,
+                value: db.academicRecords.actComposite,
                 onChange: ev => {
                   const val = parseInt(ev.target.value, 10) || 1;
                   setDb(p => ({
                     ...p,
                     currentUser: { ...p.currentUser, verifiedByEducator: false },
-                    academicRecords: { ...p.academicRecords, actMath: val }
+                    academicRecords: { ...p.academicRecords, actComposite: val }
                   }));
-                  setSimActMath(val);
-                }
-              })
-            ),
-            e("div", { className: "act-subscore-field" },
-              e("label", { htmlFor: "act-reading-input" }, "Reading"),
-              e("input", {
-                id: "act-reading-input",
-                type: "number",
-                min: "1",
-                max: "36",
-                className: "form-control",
-                title: "ACT Reading",
-                value: db.academicRecords.actReading,
-                onChange: ev => {
-                  const val = parseInt(ev.target.value, 10) || 1;
-                  setDb(p => ({
-                    ...p,
-                    currentUser: { ...p.currentUser, verifiedByEducator: false },
-                    academicRecords: { ...p.academicRecords, actReading: val }
-                  }));
-                  setSimActRead(val);
-                }
-              })
-            ),
-            e("div", { className: "act-subscore-field" },
-              e("label", { htmlFor: "act-science-input" }, "Science"),
-              e("input", {
-                id: "act-science-input",
-                type: "number",
-                min: "1",
-                max: "36",
-                className: "form-control",
-                title: "ACT Science",
-                value: db.academicRecords.actScience,
-                onChange: ev => {
-                  const val = parseInt(ev.target.value, 10) || 1;
-                  setDb(p => ({
-                    ...p,
-                    currentUser: { ...p.currentUser, verifiedByEducator: false },
-                    academicRecords: { ...p.academicRecords, actScience: val }
-                  }));
-                  setSimActSci(val);
+                  setSimActComp(val);
                 }
               })
             )
+          ),
+          e("div", { className: "form-group" },
+            e("label", null, "ACT Subscores (English, Math, Reading, Science)"),
+            e("div", { className: "act-subscores-grid" },
+              e("div", { className: "act-subscore-field" },
+                e("label", { htmlFor: "act-english-input" }, "English"),
+                e("input", {
+                  id: "act-english-input",
+                  type: "number",
+                  min: "1",
+                  max: "36",
+                  className: "form-control",
+                  title: "ACT English",
+                  value: db.academicRecords.actEnglish,
+                  onChange: ev => {
+                    const val = parseInt(ev.target.value, 10) || 1;
+                    setDb(p => ({
+                      ...p,
+                      currentUser: { ...p.currentUser, verifiedByEducator: false },
+                      academicRecords: { ...p.academicRecords, actEnglish: val }
+                    }));
+                    setSimActEng(val);
+                  }
+                })
+              ),
+              e("div", { className: "act-subscore-field" },
+                e("label", { htmlFor: "act-math-input" }, "Math"),
+                e("input", {
+                  id: "act-math-input",
+                  type: "number",
+                  min: "1",
+                  max: "36",
+                  className: "form-control",
+                  title: "ACT Math",
+                  value: db.academicRecords.actMath,
+                  onChange: ev => {
+                    const val = parseInt(ev.target.value, 10) || 1;
+                    setDb(p => ({
+                      ...p,
+                      currentUser: { ...p.currentUser, verifiedByEducator: false },
+                      academicRecords: { ...p.academicRecords, actMath: val }
+                    }));
+                    setSimActMath(val);
+                  }
+                })
+              ),
+              e("div", { className: "act-subscore-field" },
+                e("label", { htmlFor: "act-reading-input" }, "Reading"),
+                e("input", {
+                  id: "act-reading-input",
+                  type: "number",
+                  min: "1",
+                  max: "36",
+                  className: "form-control",
+                  title: "ACT Reading",
+                  value: db.academicRecords.actReading,
+                  onChange: ev => {
+                    const val = parseInt(ev.target.value, 10) || 1;
+                    setDb(p => ({
+                      ...p,
+                      currentUser: { ...p.currentUser, verifiedByEducator: false },
+                      academicRecords: { ...p.academicRecords, actReading: val }
+                    }));
+                    setSimActRead(val);
+                  }
+                })
+              ),
+              e("div", { className: "act-subscore-field" },
+                e("label", { htmlFor: "act-science-input" }, "Science"),
+                e("input", {
+                  id: "act-science-input",
+                  type: "number",
+                  min: "1",
+                  max: "36",
+                  className: "form-control",
+                  title: "ACT Science",
+                  value: db.academicRecords.actScience,
+                  onChange: ev => {
+                    const val = parseInt(ev.target.value, 10) || 1;
+                    setDb(p => ({
+                      ...p,
+                      currentUser: { ...p.currentUser, verifiedByEducator: false },
+                      academicRecords: { ...p.academicRecords, actScience: val }
+                    }));
+                    setSimActSci(val);
+                  }
+                })
+              )
+            )
+          ),
+          e("p", { style: { fontSize: "0.83rem", color: "var(--text-muted)", marginTop: "0.5rem" } },
+            "Note: Editing official GPA or ACT scores marks the record as 'Pending Educator Verification' until confirmed by a UHS counselor."
           )
         ),
-        e("p", { style: { fontSize: "0.83rem", color: "var(--text-muted)", marginTop: "0.5rem" } },
-          "Note: Editing official GPA or ACT scores marks the record as 'Pending Educator Verification' until confirmed by a UHS counselor."
+
+        // Interactive "What-If" Eligibility Sandbox (moved to Annual Review under My Plan)
+        e("div", { className: "card-panel" },
+          e("div", { className: "card-panel-header" },
+            e("div", null,
+              e("h3", null, "Interactive Eligibility Sandbox (Experiment with Hypothetical Scores)"),
+              e("p", { style: { fontSize: "0.84rem", color: "var(--text-muted)" } },
+                "Adjust GPA and ACT sliders below to preview Dual Enrollment admission and TSAC Grant eligibility."
+              )
+            ),
+            e("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" } },
+              e("span", { className: `badge ${isHypothetical ? "badge-warning" : "badge-success"}` },
+                isHypothetical ? "Hypothetical What-If Mode Active" : "Showing Official Student Scores"
+              ),
+              isHypothetical && e("button", { type: "button", className: "btn btn-outline", style: { padding: "0.3rem 0.7rem", fontSize: "0.8rem" }, onClick: syncSandboxToActual }, "Reset to Official Record")
+            )
+          ),
+          e("div", { className: "grid-3" },
+            e("div", { className: "form-group" },
+              e("label", null, `Unweighted GPA: ${Number(simGpa).toFixed(2)} (Official: ${db.academicRecords.unweightedGpa})`),
+              e("input", {
+                type: "range",
+                min: "2.0",
+                max: "4.0",
+                step: "0.05",
+                value: simGpa,
+                onChange: ev => setSimGpa(parseFloat(ev.target.value))
+              })
+            ),
+            e("div", { className: "form-group" },
+              e("label", null, `ACT Composite: ${simActComp} (Official: ${db.academicRecords.actComposite})`),
+              e("input", {
+                type: "range",
+                min: "14",
+                max: "36",
+                step: "1",
+                value: simActComp,
+                onChange: ev => setSimActComp(parseInt(ev.target.value, 10))
+              })
+            ),
+            e("div", { className: "form-group" },
+              e("label", null, `ACT English Subscore: ${simActEng} (Official: ${db.academicRecords.actEnglish})`),
+              e("input", {
+                type: "range",
+                min: "12",
+                max: "36",
+                step: "1",
+                value: simActEng,
+                onChange: ev => setSimActEng(parseInt(ev.target.value, 10))
+              })
+            ),
+            e("div", { className: "form-group" },
+              e("label", null, `ACT Math Subscore: ${simActMath} (Official: ${db.academicRecords.actMath})`),
+              e("input", {
+                type: "range",
+                min: "12",
+                max: "36",
+                step: "1",
+                value: simActMath,
+                onChange: ev => setSimActMath(parseInt(ev.target.value, 10))
+              })
+            ),
+            e("div", { className: "form-group" },
+              e("label", null, `ACT Reading Subscore: ${simActRead} (Official: ${db.academicRecords.actReading})`),
+              e("input", {
+                type: "range",
+                min: "12",
+                max: "36",
+                step: "1",
+                value: simActRead,
+                onChange: ev => setSimActRead(parseInt(ev.target.value, 10))
+              })
+            ),
+            e("div", { className: "form-group" },
+              e("label", null, `ACT Science Subscore: ${simActSci} (Official: ${db.academicRecords.actScience})`),
+              e("input", {
+                type: "range",
+                min: "12",
+                max: "36",
+                step: "1",
+                value: simActSci,
+                onChange: ev => setSimActSci(parseInt(ev.target.value, 10))
+              })
+            )
+          ),
+          e("div", { className: "grid-2", style: { marginTop: "0.75rem" } },
+            e("div", { style: { padding: "1.1rem", borderRadius: "10px", border: "1px solid var(--border-color)", background: "#f8fafc" } },
+              e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" } },
+                e("strong", null, "1. University Dual Enrollment Admission"),
+                e("span", { className: `badge ${deEvalSim.generalAdmissionEligible ? "badge-success" : "badge-danger"}` },
+                  deEvalSim.generalAdmissionEligible ? "✓ Eligible for Admission" : "✗ Missing Benchmark"
+                )
+              ),
+              e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "0.5rem" } },
+                `Requires ${db.eligibilityRules.generalDeMinGpa.toFixed(2)}+ GPA & ${db.eligibilityRules.generalDeMinActComposite}+ ACT Composite OR Admission Index ≥ ${db.eligibilityRules.admissionIndexTarget}.`
+              ),
+              e("div", { style: { fontSize: "0.84rem" } },
+                e("div", null, "• Current Admission Index (GPA×20 + ACT): ", e("strong", null, deEvalSim.actualIndex), ` (Target: ${db.eligibilityRules.admissionIndexTarget})`),
+                e("div", null, `• At ${Number(simGpa).toFixed(2)} GPA, minimum ACT needed for Index: `, e("strong", null, `${deEvalSim.minActForIndex} ACT`)),
+                e("div", null, `• At ${simActComp} ACT, minimum GPA needed for Index: `, e("strong", null, `${deEvalSim.minGpaForIndex} GPA`))
+              )
+            ),
+            e("div", { style: { padding: "1.1rem", borderRadius: "10px", border: "1px solid var(--border-color)", background: "#f8fafc" } },
+              e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" } },
+                e("strong", null, "2. Tennessee Dual Enrollment Grant (TSAC)"),
+                e("span", { className: `badge ${deEvalSim.tsacGrantEligible ? "badge-success" : "badge-danger"}` },
+                  deEvalSim.tsacGrantEligible ? "✓ Grant Eligible" : "✗ Below Grant GPA"
+                )
+              ),
+              e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "0.5rem" } },
+                `Students can access up to 10 total Dual Enrollment Grants across 11th and 12th grade (Initial eligibility: ${db.eligibilityRules.tsacMinGpa.toFixed(2)}+ HS GPA & TN residency).`
+              ),
+              e("div", { style: { fontSize: "0.84rem" } },
+                e("div", null, "• Grants 1–10 (11th & 12th Grade): ", e("strong", null, "100% UofM Tuition Covered"), " while maintaining eligibility."),
+                e("div", null, "• Ongoing Eligibility: ", e("strong", null, "Must maintain a 2.0+ university GPA"), " as documented on the college transcript."),
+                e("div", null, "• 10th-Grade (Sophomore) DE: ", e("strong", null, "Paid from a separate fund"), " — does not subtract from the 10-grant total.")
+              )
+            )
+          )
         )
       )
     );
   }
 
-  // Render View 3: Dual Enrollment Eligibility Calculator & TN Dual Enrollment Grant Tracker (Core Features 2.C & 2.D)
+  // Render View 3: Dual Enrollment Prerequisite Evaluation & TN Dual Enrollment Grant Tracker (Core Features 2.C & 2.D)
   function renderDeAndGrant() {
     const grantSummary = computeDeGrantSummary(db.dualEnrollmentRecords);
     const usedCount = grantSummary.totalUsedGrants;
@@ -2027,128 +2149,15 @@ function TigerNavigatorApp() {
         e("div", null,
           e("h2", { style: { fontSize: "1.6rem" } }, "Dual Enrollment Eligibility Calculator & TN Grant Tracker"),
           e("p", { style: { color: "var(--text-muted)", fontSize: "0.92rem" } },
-            "Compare University of Memphis Dual Enrollment admission and Tennessee TSAC Grant eligibility."
+            "Compare University of Memphis course prerequisites and track your Tennessee TSAC Dual Enrollment Grants."
           )
         ),
-        isHypothetical && e("button", { className: "btn btn-outline", onClick: syncSandboxToActual }, "Reset to Official Record")
-      ),
-
-      // Interactive "What-If" Score Sandbox
-      e("div", { className: "card-panel" },
-        e("div", { className: "card-panel-header" },
-          e("div", null,
-            e("h3", null, "Interactive Eligibility Sandbox (Experiment with Hypothetical Scores)"),
-            e("p", { style: { fontSize: "0.84rem", color: "var(--text-muted)" } },
-              "Adjust GPA and ACT sliders below to preview hypothetical eligibility."
-            )
-          ),
-          e("span", { className: `badge ${isHypothetical ? "badge-warning" : "badge-success"}` },
-            isHypothetical ? "Hypothetical What-If Mode Active" : "Showing Official Student Scores"
-          )
-        ),
-        e("div", { className: "grid-3" },
-          e("div", { className: "form-group" },
-            e("label", null, `Unweighted GPA: ${Number(simGpa).toFixed(2)} (Official: ${db.academicRecords.unweightedGpa})`),
-            e("input", {
-              type: "range",
-              min: "2.0",
-              max: "4.0",
-              step: "0.05",
-              value: simGpa,
-              onChange: ev => setSimGpa(parseFloat(ev.target.value))
-            })
-          ),
-          e("div", { className: "form-group" },
-            e("label", null, `ACT Composite: ${simActComp} (Official: ${db.academicRecords.actComposite})`),
-            e("input", {
-              type: "range",
-              min: "14",
-              max: "36",
-              step: "1",
-              value: simActComp,
-              onChange: ev => setSimActComp(parseInt(ev.target.value, 10))
-            })
-          ),
-          e("div", { className: "form-group" },
-            e("label", null, `ACT English Subscore: ${simActEng} (Official: ${db.academicRecords.actEnglish})`),
-            e("input", {
-              type: "range",
-              min: "12",
-              max: "36",
-              step: "1",
-              value: simActEng,
-              onChange: ev => setSimActEng(parseInt(ev.target.value, 10))
-            })
-          ),
-          e("div", { className: "form-group" },
-            e("label", null, `ACT Math Subscore: ${simActMath} (Official: ${db.academicRecords.actMath})`),
-            e("input", {
-              type: "range",
-              min: "12",
-              max: "36",
-              step: "1",
-              value: simActMath,
-              onChange: ev => setSimActMath(parseInt(ev.target.value, 10))
-            })
-          ),
-          e("div", { className: "form-group" },
-            e("label", null, `ACT Reading Subscore: ${simActRead} (Official: ${db.academicRecords.actReading})`),
-            e("input", {
-              type: "range",
-              min: "12",
-              max: "36",
-              step: "1",
-              value: simActRead,
-              onChange: ev => setSimActRead(parseInt(ev.target.value, 10))
-            })
-          ),
-          e("div", { className: "form-group" },
-            e("label", null, `ACT Science Subscore: ${simActSci} (Official: ${db.academicRecords.actScience})`),
-            e("input", {
-              type: "range",
-              min: "12",
-              max: "36",
-              step: "1",
-              value: simActSci,
-              onChange: ev => setSimActSci(parseInt(ev.target.value, 10))
-            })
-          )
-        ),
-
-        // Side-by-side distinction: University Admission vs. Tennessee TSAC Grant Eligibility
-        e("div", { className: "grid-2", style: { marginTop: "0.75rem" } },
-          e("div", { style: { padding: "1.1rem", borderRadius: "10px", border: "1px solid var(--border-color)", background: "#f8fafc" } },
-            e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" } },
-              e("strong", null, "1. University Dual Enrollment Admission"),
-              e("span", { className: `badge ${deEvalSim.generalAdmissionEligible ? "badge-success" : "badge-danger"}` },
-                deEvalSim.generalAdmissionEligible ? "✓ Eligible for Admission" : "✗ Missing Benchmark"
-              )
-            ),
-            e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "0.5rem" } },
-              `Requires ${db.eligibilityRules.generalDeMinGpa.toFixed(2)}+ GPA & ${db.eligibilityRules.generalDeMinActComposite}+ ACT Composite OR Admission Index ≥ ${db.eligibilityRules.admissionIndexTarget}.`
-            ),
-            e("div", { style: { fontSize: "0.84rem" } },
-              e("div", null, "• Current Admission Index (GPA×20 + ACT): ", e("strong", null, deEvalSim.actualIndex), ` (Target: ${db.eligibilityRules.admissionIndexTarget})`),
-              e("div", null, `• At ${Number(simGpa).toFixed(2)} GPA, minimum ACT needed for Index: `, e("strong", null, `${deEvalSim.minActForIndex} ACT`)),
-              e("div", null, `• At ${simActComp} ACT, minimum GPA needed for Index: `, e("strong", null, `${deEvalSim.minGpaForIndex} GPA`))
-            )
-          ),
-          e("div", { style: { padding: "1.1rem", borderRadius: "10px", border: "1px solid var(--border-color)", background: "#f8fafc" } },
-            e("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" } },
-              e("strong", null, "2. Tennessee Dual Enrollment Grant (TSAC)"),
-              e("span", { className: `badge ${deEvalSim.tsacGrantEligible ? "badge-success" : "badge-danger"}` },
-                deEvalSim.tsacGrantEligible ? "✓ Grant Eligible" : "✗ Below Grant GPA"
-              )
-            ),
-            e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "0.5rem" } },
-              `Students can access up to 10 total Dual Enrollment Grants across 11th and 12th grade (Initial eligibility: ${db.eligibilityRules.tsacMinGpa.toFixed(2)}+ HS GPA & TN residency).`
-            ),
-            e("div", { style: { fontSize: "0.84rem" } },
-              e("div", null, "• Grants 1–10 (11th & 12th Grade): ", e("strong", null, "100% UofM Tuition Covered"), " while maintaining eligibility."),
-              e("div", null, "• Ongoing Eligibility: ", e("strong", null, "Must maintain a 2.0+ university GPA"), " as documented on the college transcript."),
-              e("div", null, "• 10th-Grade (Sophomore) DE: ", e("strong", null, "Paid from a separate fund"), " — does not subtract from the 10-grant total.")
-            )
-          )
+        e("div", { style: { display: "flex", gap: "0.5rem", flexWrap: "wrap" } },
+          e("button", {
+            className: "btn btn-outline",
+            onClick: () => { setActiveTab("plan"); setPlanSubTab("annual_review"); }
+          }, "Open Eligibility Sandbox (Annual Review) →"),
+          isHypothetical && e("button", { className: "btn btn-outline", onClick: syncSandboxToActual }, "Reset to Official Record")
         )
       ),
 
