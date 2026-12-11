@@ -215,11 +215,11 @@ const INITIAL_DB = {
     ]
   },
   dualEnrollmentRecords: [
-    { id: "de1", courseNum: 1, term: "Fall 2025", code: "ENGL 1010", title: "English Composition I", credits: 3, grantsUsed: 1, status: "Completed", grade: "A", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de2", courseNum: 2, term: "Spring 2026", code: "ENGL 1020", title: "English Composition II", credits: 3, grantsUsed: 1, status: "Completed", grade: "B+", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de3", courseNum: 3, term: "Fall 2026", code: "ESMS 2015", title: "Intro to Exercise Science", credits: 3, grantsUsed: 1, status: "Enrolled", grade: "In Progress", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de4", courseNum: 4, term: "Fall 2026", code: "PSYC 1030", title: "General Psychology", credits: 3, grantsUsed: 1, status: "Enrolled", grade: "In Progress", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de5", courseNum: 5, term: "Spring 2027", code: "COMM 2381", title: "Oral Communication", credits: 3, grantsUsed: 1, status: "Planned", grade: "Planned", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" }
+    { id: "de1", courseNum: 1, gradeLevel: "11th", term: "Fall 2025", code: "ENGL 1010", title: "English Composition I", credits: 3, grantsUsed: 1, status: "Completed", grade: "A", grantTier: "100% UofM Tuition Covered (2.0+ College GPA)", outOfPocket: "$0" },
+    { id: "de2", courseNum: 2, gradeLevel: "11th", term: "Spring 2026", code: "ENGL 1020", title: "English Composition II", credits: 3, grantsUsed: 1, status: "Completed", grade: "B+", grantTier: "100% UofM Tuition Covered (2.0+ College GPA)", outOfPocket: "$0" },
+    { id: "de3", courseNum: 3, gradeLevel: "12th", term: "Fall 2026", code: "ESMS 2015", title: "Intro to Exercise Science", credits: 3, grantsUsed: 1, status: "Enrolled", grade: "In Progress", grantTier: "100% UofM Tuition Covered (2.0+ College GPA)", outOfPocket: "$0" },
+    { id: "de4", courseNum: 4, gradeLevel: "12th", term: "Fall 2026", code: "PSYC 1030", title: "General Psychology", credits: 3, grantsUsed: 1, status: "Enrolled", grade: "In Progress", grantTier: "100% UofM Tuition Covered (2.0+ College GPA)", outOfPocket: "$0" },
+    { id: "de5", courseNum: 5, gradeLevel: "12th", term: "Spring 2027", code: "COMM 2381", title: "Oral Communication", credits: 3, grantsUsed: 1, status: "Planned", grade: "Planned", grantTier: "100% UofM Tuition Covered (2.0+ College GPA)", outOfPocket: "$0" }
   ],
   scholarRequirements: {
     minGpa: 3.5,
@@ -290,7 +290,7 @@ const INITIAL_DB = {
   resources: [
     { id: "r1", title: "UHS 2026–27 Program of Studies", category: "Academic Catalog", summary: "Official 22-credit graduation requirements, pathway sequences, and Dual Enrollment policies." },
     { id: "r2", title: "University of Memphis Dual Enrollment Course Matrix", category: "Dual Enrollment", summary: "ACT Composite, English, and Math subscore prerequisites for UofM general education courses." },
-    { id: "r3", title: "TSAC Tennessee Dual Enrollment Grant Rules", category: "Financial Aid", summary: "Details on the 10-course lifetime limit: Courses 1–5 covered at 100% ($540/3-hr course); Courses 6–10 at $100/credit hr." },
+    { id: "r3", title: "TSAC Tennessee Dual Enrollment Grant Rules", category: "Financial Aid", summary: "Up to 10 total grants across 11th and 12th grade (10th-grade DE is paid from a separate fund and does not subtract from the 10-grant total). UofM tuition is 100% covered for grant-funded courses 1–10 while maintaining a 2.0+ university GPA." },
     { id: "r4", title: "UHS Senior Scholar Designation Rubric", category: "Honors & Capstone", summary: "Criteria for Senior Scholar medallion: 3.5+ GPA, 23+ ACT, 4+ DE courses, 50+ service hours, and Capstone defense." }
   ]
 };
@@ -310,34 +310,44 @@ const DE_GRANT_COURSE_CATALOG = [
 
 function computeDeGrantSummary(records) {
   let runningSlot = 0;
+  let tenthGradeCourses = 0;
   const rows = (records || []).map(rec => {
-    const grantsUsed = Number(rec.grantsUsed) === 2 ? 2 : 1;
+    const gradeLevel = rec.gradeLevel || "11th/12th";
+    const isTenthGrade = gradeLevel === "10th";
+    const courseGrants = Number(rec.grantsUsed) === 2 ? 2 : 1;
+    if (isTenthGrade) {
+      tenthGradeCourses += 1;
+      return {
+        ...rec,
+        gradeLevel,
+        isTenthGrade: true,
+        grantsUsed: courseGrants,
+        poolGrantsUsed: 0,
+        slotLabel: "10th Grade (Separate Fund)",
+        effectiveGrantTier: "Separate 10th-Grade Fund (Does not use 10-grant total)"
+      };
+    }
     const startSlot = runningSlot + 1;
-    const endSlot = runningSlot + grantsUsed;
+    const endSlot = runningSlot + courseGrants;
     runningSlot = endSlot;
-    const slotLabel = grantsUsed === 2
+    const slotLabel = courseGrants === 2
       ? `Grants #${startSlot}–${endSlot} of 10`
       : `Grant #${startSlot} of 10`;
-    const defaultTier = endSlot <= 5
-      ? "100% Tuition Covered ($540)"
-      : startSlot <= 5
-        ? "Tier 1 + Tier 2 ($540 + $300)"
-        : "$100 / cr hr ($300 Grant)";
     return {
       ...rec,
-      grantsUsed,
+      gradeLevel,
+      isTenthGrade: false,
+      grantsUsed: courseGrants,
+      poolGrantsUsed: courseGrants,
       startSlot,
       endSlot,
       slotLabel,
-      effectiveGrantTier: rec.grantTier || defaultTier
+      effectiveGrantTier: "100% UofM Tuition Covered (2.0+ College GPA)"
     };
   });
   const totalUsedGrants = runningSlot;
   const remainingGrants = Math.max(0, 10 - totalUsedGrants);
-  const tier1Used = Math.min(5, totalUsedGrants);
-  const tier2Used = Math.max(0, Math.min(10, totalUsedGrants) - 5);
-  const tier2Remaining = Math.max(0, 5 - tier2Used);
-  return { rows, totalUsedGrants, remainingGrants, tier1Used, tier2Used, tier2Remaining };
+  return { rows, totalUsedGrants, remainingGrants, tenthGradeCourses };
 }
 
 const UHS_PATHWAY_OPTIONS = [
@@ -379,7 +389,7 @@ function loadState(userId) {
           ...(parsed.academicRecords || {})
         },
         dualEnrollmentRecords: (Array.isArray(parsed.dualEnrollmentRecords) ? parsed.dualEnrollmentRecords : INITIAL_DB.dualEnrollmentRecords)
-          .map(r => ({ grantsUsed: Number(r.grantsUsed) === 2 ? 2 : 1, ...r })),
+          .map(r => ({ gradeLevel: r.gradeLevel || "11th/12th", grantsUsed: Number(r.grantsUsed) === 2 ? 2 : 1, ...r })),
         capstoneProposal: {
           ...INITIAL_DB.capstoneProposal,
           ...(parsed.capstoneProposal || {}),
@@ -577,6 +587,7 @@ function TigerNavigatorApp() {
   const [dePresetKey, setDePresetKey] = useState("de_alg_trig");
   const [deCustomTitle, setDeCustomTitle] = useState("");
   const [deCourseTerm, setDeCourseTerm] = useState("Spring 2027");
+  const [deCourseGradeLevel, setDeCourseGradeLevel] = useState("12th");
   const [deCourseStatus, setDeCourseStatus] = useState("Planned");
   const [deCourseGrants, setDeCourseGrants] = useState(2);
 
@@ -985,22 +996,20 @@ function TigerNavigatorApp() {
     const preset = DE_GRANT_COURSE_CATALOG.find(item => item.key === dePresetKey) || DE_GRANT_COURSE_CATALOG[0];
     const title = dePresetKey === "custom" ? deCustomTitle.trim() : preset.title;
     if (!title) return;
+    const isTenth = deCourseGradeLevel === "10th";
     const grantsToUse = Number(deCourseGrants) === 2 ? 2 : 1;
     const summary = computeDeGrantSummary(db.dualEnrollmentRecords);
-    if (summary.totalUsedGrants + grantsToUse > 10) {
-      showNotification(`Cannot exceed the 10-grant limit (${summary.remainingGrants} grant(s) remaining).`);
+    if (!isTenth && summary.totalUsedGrants + grantsToUse > 10) {
+      showNotification(`Cannot exceed the 10-grant limit for 11th & 12th grade (${summary.remainingGrants} grant(s) remaining).`);
       return;
     }
-    const nextStart = summary.totalUsedGrants + 1;
-    const nextEnd = summary.totalUsedGrants + grantsToUse;
-    const grantTier = nextEnd <= 5
-      ? "100% Tuition Covered ($540)"
-      : nextStart <= 5
-        ? "Tier 1 + Tier 2 ($540 + $300)"
-        : "$100 / cr hr ($300 Grant)";
+    const grantTier = isTenth
+      ? "Separate 10th-Grade Fund (Does not use 10-grant total)"
+      : "100% UofM Tuition Covered (2.0+ College GPA)";
     const added = {
       id: "de_" + Date.now(),
       courseNum: db.dualEnrollmentRecords.length + 1,
+      gradeLevel: deCourseGradeLevel,
       term: deCourseTerm,
       code: dePresetKey === "custom" ? "DE" : preset.code,
       title,
@@ -1009,14 +1018,18 @@ function TigerNavigatorApp() {
       status: deCourseStatus,
       grade: deCourseStatus === "Enrolled" ? "In Progress" : deCourseStatus,
       grantTier,
-      outOfPocket: nextEnd <= 5 ? "$0" : "$100/cr"
+      outOfPocket: "$0"
     };
     setDb(prev => ({
       ...prev,
       dualEnrollmentRecords: [...prev.dualEnrollmentRecords, added]
     }));
     setDeCustomTitle("");
-    showNotification(`Added ${title} (${grantsToUse} ${grantsToUse === 2 ? "grants" : "grant"}) to TSAC Grant Tracker.`);
+    showNotification(
+      isTenth
+        ? `Added ${title} (10th-grade separate fund — 0 subtracted from 10-grant total).`
+        : `Added ${title} (${grantsToUse} ${grantsToUse === 2 ? "grants" : "grant"}) to TSAC Grant Tracker.`
+    );
   }
 
   function handleRemoveDeGrantRecord(id) {
@@ -1266,10 +1279,10 @@ function TigerNavigatorApp() {
         e("div", { className: "metric-card", onClick: () => setActiveTab("de_grant"), style: { cursor: "pointer" } },
           e("div", { className: "metric-label" },
             e("span", null, "TN Dual Enrollment Grant"),
-            e("span", { className: "badge badge-navy" }, "10-Course Limit")
+            e("span", { className: "badge badge-navy" }, "11th–12th: 10 Grants")
           ),
           e("div", { className: "metric-value" }, `${remainingGrantCourses} Remaining`),
-          e("div", { className: "metric-sub" }, `${grantSummary.totalUsedGrants} of 10 grants used/planned · Tier 1: ${grantSummary.tier1Used}/5 used`)
+          e("div", { className: "metric-sub" }, `${grantSummary.totalUsedGrants} of 10 11th–12th grants used · 100% UofM tuition covered`)
         ),
         e("div", { className: "metric-card", onClick: () => setActiveTab("scholar"), style: { cursor: "pointer" } },
           e("div", { className: "metric-label" },
@@ -1775,11 +1788,12 @@ function TigerNavigatorApp() {
               )
             ),
             e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "0.5rem" } },
-              `State grant eligibility is evaluated separately from university admission (Requires ${db.eligibilityRules.tsacMinGpa.toFixed(2)}+ cumulative HS GPA & TN residency).`
+              `Students can access up to 10 total Dual Enrollment Grants across 11th and 12th grade (Initial eligibility: ${db.eligibilityRules.tsacMinGpa.toFixed(2)}+ HS GPA & TN residency).`
             ),
             e("div", { style: { fontSize: "0.84rem" } },
-              e("div", null, "• Courses 1–5: ", e("strong", null, "100% Tuition Covered ($540 / course)"), " — $0 out-of-pocket"),
-              e("div", null, "• Courses 6–10: ", e("strong", null, "$100 / credit hour ($300 / course)"), " — requires 3.0 DE college GPA")
+              e("div", null, "• Grants 1–10 (11th & 12th Grade): ", e("strong", null, "100% UofM Tuition Covered"), " while maintaining eligibility."),
+              e("div", null, "• Ongoing Eligibility: ", e("strong", null, "Must maintain a 2.0+ university GPA"), " as documented on the college transcript."),
+              e("div", null, "• 10th-Grade (Sophomore) DE: ", e("strong", null, "Paid from a separate fund"), " — does not subtract from the 10-grant total.")
             )
           )
         )
@@ -1822,31 +1836,33 @@ function TigerNavigatorApp() {
         )
       ),
 
-      // Section 2.D: Tennessee Dual Enrollment Grant Tracker (10-grant limit)
+      // Section 2.D: Tennessee Dual Enrollment Grant Tracker (11th & 12th Grade 10-grant limit)
       e("div", { className: "card-panel" },
         e("div", { className: "card-panel-header" },
           e("div", null,
-            e("h3", null, "Tennessee Dual Enrollment Grant Tracker (10-Grant Lifetime Limit)"),
+            e("h3", null, "Tennessee Dual Enrollment Grant Tracker (11th & 12th Grade: 10-Grant Limit)"),
             e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)" } },
-              `You have used or planned ${usedCount} of your 10 lifetime grant slots across ${db.dualEnrollmentRecords.length} courses (${remainingCount} grant slots remaining).`
+              `You have used or planned ${usedCount} of your 10 grants across 11th & 12th grade (${remainingCount} remaining). UofM tuition is 100% covered for grant-funded courses 1–10 with a 2.0+ college GPA; 10th-grade DE uses a separate fund.`
             )
           ),
           e("span", { className: "badge badge-success" }, `${remainingCount} of 10 Grants Remaining`)
         ),
         e("div", { className: "notice-banner", style: { marginBottom: "1rem" } },
           e("div", null,
-            e("strong", null, "Multi-Grant Courses (2 Grants Each): "),
+            e("strong", null, "Grant Counting Rules: "),
             "DE College Algebra/Trig, DE Career Readiness & Skills I, and DE Career Readiness & Skills II each use ",
             e("strong", null, "2 grants"),
-            " toward the 10-grant limit."
+            ". Courses taken in ",
+            e("strong", null, "10th grade"),
+            " are paid from a separate fund and do not subtract from the 10-grant 11th/12th-grade total."
           )
         ),
         e("div", { className: "progress-track" },
           e("div", { className: "progress-fill", style: { width: `${Math.min(100, (usedCount / 10) * 100)}%` } })
         ),
         e("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" } },
-          e("span", null, `Grants 1–5: Full Tuition Grant Tier (${grantSummary.tier1Used} / 5 Used)`),
-          e("span", null, `Grants 6–10: $300/Course Grant Tier (${grantSummary.tier2Remaining} Remaining)`)
+          e("span", null, `11th & 12th Grade Grants Used: ${usedCount} / 10 (100% UofM Tuition Covered · 2.0+ College GPA)`),
+          e("span", null, `Remaining: ${remainingCount} of 10 Grants${grantSummary.tenthGradeCourses > 0 ? ` · 10th-Grade Separate Fund: ${grantSummary.tenthGradeCourses} course(s)` : ""}`)
         ),
         e("form", {
           onSubmit: handleAddDeGrantRecord,
@@ -1906,6 +1922,18 @@ function TigerNavigatorApp() {
             )
           ),
           e("div", { className: "form-group", style: { flex: "1 1 130px", marginBottom: 0 } },
+            e("label", null, "Grade Level"),
+            e("select", {
+              className: "form-control",
+              value: deCourseGradeLevel,
+              onChange: ev => setDeCourseGradeLevel(ev.target.value)
+            },
+              e("option", { value: "12th" }, "12th Grade"),
+              e("option", { value: "11th" }, "11th Grade"),
+              e("option", { value: "10th" }, "10th Grade (Separate Fund)")
+            )
+          ),
+          e("div", { className: "form-group", style: { flex: "1 1 130px", marginBottom: 0 } },
             e("label", null, "Term"),
             e("select", {
               className: "form-control",
@@ -1936,6 +1964,7 @@ function TigerNavigatorApp() {
           e("thead", null,
             e("tr", null,
               e("th", null, "Grant Slot"),
+              e("th", null, "Grade"),
               e("th", null, "Term"),
               e("th", null, "Course"),
               e("th", null, "Grants Used"),
@@ -1948,11 +1977,14 @@ function TigerNavigatorApp() {
             grantSummary.rows.map(rec =>
               e("tr", { key: rec.id },
                 e("td", null, e("strong", null, rec.slotLabel)),
+                e("td", null, rec.gradeLevel),
                 e("td", null, rec.term),
                 e("td", null, rec.code ? `${rec.code}: ${rec.title} (${rec.credits} cr)` : `${rec.title} (${rec.credits} cr)`),
                 e("td", null,
-                  e("span", { className: `badge ${rec.grantsUsed === 2 ? "badge-warning" : "badge-navy"}` },
-                    `${rec.grantsUsed} ${rec.grantsUsed === 2 ? "Grants" : "Grant"}`
+                  e("span", { className: `badge ${rec.isTenthGrade ? "badge-success" : rec.grantsUsed === 2 ? "badge-warning" : "badge-navy"}` },
+                    rec.isTenthGrade
+                      ? "0 from 10-limit"
+                      : `${rec.grantsUsed} ${rec.grantsUsed === 2 ? "Grants" : "Grant"}`
                   )
                 ),
                 e("td", null, e("span", { className: "badge badge-navy" }, `${rec.status} (${rec.grade})`)),
