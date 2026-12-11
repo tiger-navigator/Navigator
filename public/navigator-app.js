@@ -340,6 +340,23 @@ function computeDeGrantSummary(records) {
   return { rows, totalUsedGrants, remainingGrants, tier1Used, tier2Used, tier2Remaining };
 }
 
+const UHS_PATHWAY_OPTIONS = [
+  "Engineering",
+  "Entrepreneurship",
+  "Cybersecurity",
+  "Public Health",
+  "Sport & Human Performance",
+  "Pre-Law",
+  "Fine Arts (Focus Area)",
+  "Humanities (Focus Area)"
+];
+
+const LEGACY_PATHWAY_MAP = {
+  "STEM & Biomedical Engineering": "Engineering",
+  "Humanities, Law & Public Policy": "Humanities (Focus Area)",
+  "Visual & Performing Arts": "Fine Arts (Focus Area)"
+};
+
 function getStorageKey(userId) {
   return userId ? `tiger_navigator_v1_${userId}` : "tiger_navigator_v1";
 }
@@ -354,7 +371,8 @@ function loadState(userId) {
         ...parsed,
         studentProfiles: {
           ...INITIAL_DB.studentProfiles,
-          ...(parsed.studentProfiles || {})
+          ...(parsed.studentProfiles || {}),
+          pathway: LEGACY_PATHWAY_MAP[parsed.studentProfiles?.pathway] || parsed.studentProfiles?.pathway || INITIAL_DB.studentProfiles.pathway
         },
         academicRecords: {
           ...INITIAL_DB.academicRecords,
@@ -1393,10 +1411,7 @@ function TigerNavigatorApp() {
               value: db.studentProfiles.pathway,
               onChange: ev => setDb(p => ({ ...p, studentProfiles: { ...p.studentProfiles, pathway: ev.target.value } }))
             },
-              e("option", { value: "Sport & Human Performance" }, "Sport & Human Performance"),
-              e("option", { value: "STEM & Biomedical Engineering" }, "STEM & Biomedical Engineering"),
-              e("option", { value: "Humanities, Law & Public Policy" }, "Humanities, Law & Public Policy"),
-              e("option", { value: "Visual & Performing Arts" }, "Visual & Performing Arts")
+              UHS_PATHWAY_OPTIONS.map(opt => e("option", { key: opt, value: opt }, opt))
             )
           ),
           e("div", { className: "form-group" },
