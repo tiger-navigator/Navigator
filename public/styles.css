@@ -511,13 +511,13 @@ body {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1.25rem;
 }
 
 .grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 1.1rem;
 }
 
@@ -526,6 +526,7 @@ body {
   flex-direction: column;
   gap: 0.4rem;
   margin-bottom: 1rem;
+  min-width: 0;
 }
 
 .form-group label {
@@ -535,6 +536,8 @@ body {
 }
 
 .form-control {
+  width: 100%;
+  min-width: 0;
   padding: 0.6rem 0.8rem;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -542,6 +545,31 @@ body {
   font-family: inherit;
   color: var(--text-main);
   background: #ffffff;
+}
+
+.act-subscores-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.act-subscore-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.act-subscore-field label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .act-subscores-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .form-control:focus {

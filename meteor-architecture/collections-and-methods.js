@@ -17,7 +17,7 @@ export const Feedback = new Mongo.Collection('feedback');
 
 // Deterministic Rule Engine (Independent of AI Model per Section 3 of Grant Plan)
 export function evaluateDualEnrollmentEligibility(academicRecord, ruleConfig) {
-  const { unweightedGpa, actComposite, actEnglish, actMath, actScience } = academicRecord;
+  const { unweightedGpa, actComposite, actEnglish, actMath, actReading, actScience } = academicRecord;
   const actualIndex = Math.round((unweightedGpa * 20) + actComposite);
 
   const generalAdmissionEligible =

@@ -311,6 +311,10 @@ function loadState(userId) {
           ...INITIAL_DB.studentProfiles,
           ...(parsed.studentProfiles || {})
         },
+        academicRecords: {
+          ...INITIAL_DB.academicRecords,
+          ...(parsed.academicRecords || {})
+        },
         capstoneProposal: {
           ...INITIAL_DB.capstoneProposal,
           ...(parsed.capstoneProposal || {}),
@@ -358,7 +362,7 @@ function saveState(state, userId) {
 }
 
 // Rule Engine: Pure deterministic academic calculations (independent of AI, per Section 3 of Grant Plan)
-function evaluateDualEnrollment(gpa, actComp, actEng, actMath, actSci, rules) {
+function evaluateDualEnrollment(gpa, actComp, actEng, actMath, actRead, actSci, rules) {
   const actualIndex = Math.round((gpa * 20) + actComp);
   const meetsGeneralGpa = gpa >= rules.generalDeMinGpa;
   const meetsGeneralAct = actComp >= rules.generalDeMinActComposite;
@@ -372,7 +376,8 @@ function evaluateDualEnrollment(gpa, actComp, actEng, actMath, actSci, rules) {
 
   const courseEvaluations = rules.courseRules.map(course => {
     const subVal = course.subscoreField === "actEnglish" ? actEng :
-                   course.subscoreField === "actMath" ? actMath : actSci;
+                   course.subscoreField === "actMath" ? actMath :
+                   course.subscoreField === "actReading" ? actRead : actSci;
     const gpaOk = gpa >= course.minGpa;
     const compOk = actComp >= course.minActComposite;
     const subOk = subVal >= course.minSubscore;
@@ -489,6 +494,7 @@ function TigerNavigatorApp() {
   const [simActComp, setSimActComp] = useState(db.academicRecords.actComposite);
   const [simActEng, setSimActEng] = useState(db.academicRecords.actEnglish);
   const [simActMath, setSimActMath] = useState(db.academicRecords.actMath);
+  const [simActRead, setSimActRead] = useState(db.academicRecords.actReading);
   const [simActSci, setSimActSci] = useState(db.academicRecords.actScience);
   const [simService, setSimService] = useState(db.academicRecords.serviceHours);
   const [simDeCount, setSimDeCount] = useState(db.dualEnrollmentRecords.length);
@@ -534,6 +540,7 @@ function TigerNavigatorApp() {
     setSimActComp(merged.academicRecords.actComposite);
     setSimActEng(merged.academicRecords.actEnglish);
     setSimActMath(merged.academicRecords.actMath);
+    setSimActRead(merged.academicRecords.actReading);
     setSimActSci(merged.academicRecords.actScience);
     setSimService(merged.academicRecords.serviceHours);
     setSimDeCount(merged.dualEnrollmentRecords.length);
@@ -789,6 +796,7 @@ function TigerNavigatorApp() {
     setSimActComp(fresh.academicRecords.actComposite);
     setSimActEng(fresh.academicRecords.actEnglish);
     setSimActMath(fresh.academicRecords.actMath);
+    setSimActRead(fresh.academicRecords.actReading);
     setSimActSci(fresh.academicRecords.actScience);
     setSimService(fresh.academicRecords.serviceHours);
     setSimDeCount(fresh.dualEnrollmentRecords.length);
@@ -804,6 +812,7 @@ function TigerNavigatorApp() {
     setSimActComp(db.academicRecords.actComposite);
     setSimActEng(db.academicRecords.actEnglish);
     setSimActMath(db.academicRecords.actMath);
+    setSimActRead(db.academicRecords.actReading);
     setSimActSci(db.academicRecords.actScience);
     setSimService(db.academicRecords.serviceHours);
     setSimDeCount(db.dualEnrollmentRecords.length);
@@ -815,6 +824,7 @@ function TigerNavigatorApp() {
     db.academicRecords.actComposite,
     db.academicRecords.actEnglish,
     db.academicRecords.actMath,
+    db.academicRecords.actReading,
     db.academicRecords.actScience,
     db.eligibilityRules
   );
@@ -824,6 +834,7 @@ function TigerNavigatorApp() {
     Number(simActComp),
     Number(simActEng),
     Number(simActMath),
+    Number(simActRead),
     Number(simActSci),
     db.eligibilityRules
   );
@@ -841,6 +852,7 @@ function TigerNavigatorApp() {
     Number(simActComp) !== db.academicRecords.actComposite ||
     Number(simActEng) !== db.academicRecords.actEnglish ||
     Number(simActMath) !== db.academicRecords.actMath ||
+    Number(simActRead) !== db.academicRecords.actReading ||
     Number(simActSci) !== db.academicRecords.actScience ||
     Number(simService) !== db.academicRecords.serviceHours ||
     Number(simDeCount) !== db.dualEnrollmentRecords.length;
@@ -1122,7 +1134,7 @@ function TigerNavigatorApp() {
             e("span", { className: "badge badge-success" }, "Verified")
           ),
           e("div", { className: "metric-value" }, `${db.academicRecords.unweightedGpa.toFixed(2)} / ${db.academicRecords.weightedGpa.toFixed(2)}`),
-          e("div", { className: "metric-sub" }, "ACT Composite: ", e("strong", null, db.academicRecords.actComposite), ` (Eng ${db.academicRecords.actEnglish} · Math ${db.academicRecords.actMath} · Sci ${db.academicRecords.actScience})`)
+          e("div", { className: "metric-sub" }, "ACT Composite: ", e("strong", null, db.academicRecords.actComposite), ` (Eng ${db.academicRecords.actEnglish} · Math ${db.academicRecords.actMath} · Read ${db.academicRecords.actReading} · Sci ${db.academicRecords.actScience})`)
         ),
         e("div", { className: "metric-card", onClick: () => setActiveTab("plan"), style: { cursor: "pointer" } },
           e("div", { className: "metric-label" },
@@ -1385,7 +1397,7 @@ function TigerNavigatorApp() {
             db.currentUser.verifiedByEducator ? `Verified (${db.currentUser.verifiedDate})` : "Unverified — Pending Review"
           )
         ),
-        e("div", { className: "grid-3" },
+        e("div", { className: "grid-2" },
           e("div", { className: "form-group" },
             e("label", null, "Unweighted GPA (4.0 scale)"),
             e("input", {
@@ -1424,40 +1436,91 @@ function TigerNavigatorApp() {
                 setSimActComp(val);
               }
             })
-          ),
-          e("div", { className: "form-group" },
-            e("label", null, "ACT English / Math / Science Subscores"),
-            e("div", { style: { display: "flex", gap: "0.4rem" } },
+          )
+        ),
+        e("div", { className: "form-group" },
+          e("label", null, "ACT Subscores (English, Math, Reading, Science)"),
+          e("div", { className: "act-subscores-grid" },
+            e("div", { className: "act-subscore-field" },
+              e("label", { htmlFor: "act-english-input" }, "English"),
               e("input", {
+                id: "act-english-input",
                 type: "number",
+                min: "1",
+                max: "36",
                 className: "form-control",
                 title: "ACT English",
                 value: db.academicRecords.actEnglish,
                 onChange: ev => {
                   const val = parseInt(ev.target.value, 10) || 1;
-                  setDb(p => ({ ...p, academicRecords: { ...p.academicRecords, actEnglish: val } }));
+                  setDb(p => ({
+                    ...p,
+                    currentUser: { ...p.currentUser, verifiedByEducator: false },
+                    academicRecords: { ...p.academicRecords, actEnglish: val }
+                  }));
                   setSimActEng(val);
                 }
-              }),
+              })
+            ),
+            e("div", { className: "act-subscore-field" },
+              e("label", { htmlFor: "act-math-input" }, "Math"),
               e("input", {
+                id: "act-math-input",
                 type: "number",
+                min: "1",
+                max: "36",
                 className: "form-control",
                 title: "ACT Math",
                 value: db.academicRecords.actMath,
                 onChange: ev => {
                   const val = parseInt(ev.target.value, 10) || 1;
-                  setDb(p => ({ ...p, academicRecords: { ...p.academicRecords, actMath: val } }));
+                  setDb(p => ({
+                    ...p,
+                    currentUser: { ...p.currentUser, verifiedByEducator: false },
+                    academicRecords: { ...p.academicRecords, actMath: val }
+                  }));
                   setSimActMath(val);
                 }
-              }),
+              })
+            ),
+            e("div", { className: "act-subscore-field" },
+              e("label", { htmlFor: "act-reading-input" }, "Reading"),
               e("input", {
+                id: "act-reading-input",
                 type: "number",
+                min: "1",
+                max: "36",
+                className: "form-control",
+                title: "ACT Reading",
+                value: db.academicRecords.actReading,
+                onChange: ev => {
+                  const val = parseInt(ev.target.value, 10) || 1;
+                  setDb(p => ({
+                    ...p,
+                    currentUser: { ...p.currentUser, verifiedByEducator: false },
+                    academicRecords: { ...p.academicRecords, actReading: val }
+                  }));
+                  setSimActRead(val);
+                }
+              })
+            ),
+            e("div", { className: "act-subscore-field" },
+              e("label", { htmlFor: "act-science-input" }, "Science"),
+              e("input", {
+                id: "act-science-input",
+                type: "number",
+                min: "1",
+                max: "36",
                 className: "form-control",
                 title: "ACT Science",
                 value: db.academicRecords.actScience,
                 onChange: ev => {
                   const val = parseInt(ev.target.value, 10) || 1;
-                  setDb(p => ({ ...p, academicRecords: { ...p.academicRecords, actScience: val } }));
+                  setDb(p => ({
+                    ...p,
+                    currentUser: { ...p.currentUser, verifiedByEducator: false },
+                    academicRecords: { ...p.academicRecords, actScience: val }
+                  }));
                   setSimActSci(val);
                 }
               })
@@ -1546,6 +1609,17 @@ function TigerNavigatorApp() {
             })
           ),
           e("div", { className: "form-group" },
+            e("label", null, `ACT Reading Subscore: ${simActRead} (Official: ${db.academicRecords.actReading})`),
+            e("input", {
+              type: "range",
+              min: "12",
+              max: "36",
+              step: "1",
+              value: simActRead,
+              onChange: ev => setSimActRead(parseInt(ev.target.value, 10))
+            })
+          ),
+          e("div", { className: "form-group" },
             e("label", null, `ACT Science Subscore: ${simActSci} (Official: ${db.academicRecords.actScience})`),
             e("input", {
               type: "range",
@@ -1598,7 +1672,7 @@ function TigerNavigatorApp() {
       e("div", { className: "card-panel" },
         e("div", { className: "card-panel-header" },
           e("h3", null, "Course-Specific Prerequisite & ACT Subscore Evaluation"),
-          e("span", { className: "badge badge-navy" }, "English, Math & Science Subscores")
+          e("span", { className: "badge badge-navy" }, "English, Math, Reading & Science Subscores")
         ),
         e("table", { className: "data-table" },
           e("thead", null,
