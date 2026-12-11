@@ -167,5 +167,5 @@ function setupAuthBridge() {
 Meteor.startup(async () => {
   setupAuthBridge();
   await loadScript("/react-shim.js?v=sso2");
-  await loadScript("/navigator-app.js?v=sso8");
+  await loadScript("/navigator-app.js?v=sso9");
 });
