@@ -215,11 +215,11 @@ const INITIAL_DB = {
     ]
   },
   dualEnrollmentRecords: [
-    { id: "de1", courseNum: 1, term: "Fall 2025", code: "ENGL 1010", title: "English Composition I", credits: 3, status: "Completed", grade: "A", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de2", courseNum: 2, term: "Spring 2026", code: "ENGL 1020", title: "English Composition II", credits: 3, status: "Completed", grade: "B+", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de3", courseNum: 3, term: "Fall 2026", code: "ESMS 2015", title: "Intro to Exercise Science", credits: 3, status: "Enrolled", grade: "In Progress", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de4", courseNum: 4, term: "Fall 2026", code: "PSYC 1030", title: "General Psychology", credits: 3, status: "Enrolled", grade: "In Progress", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
-    { id: "de5", courseNum: 5, term: "Spring 2027", code: "COMM 2381", title: "Oral Communication", credits: 3, status: "Planned", grade: "Planned", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" }
+    { id: "de1", courseNum: 1, term: "Fall 2025", code: "ENGL 1010", title: "English Composition I", credits: 3, grantsUsed: 1, status: "Completed", grade: "A", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
+    { id: "de2", courseNum: 2, term: "Spring 2026", code: "ENGL 1020", title: "English Composition II", credits: 3, grantsUsed: 1, status: "Completed", grade: "B+", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
+    { id: "de3", courseNum: 3, term: "Fall 2026", code: "ESMS 2015", title: "Intro to Exercise Science", credits: 3, grantsUsed: 1, status: "Enrolled", grade: "In Progress", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
+    { id: "de4", courseNum: 4, term: "Fall 2026", code: "PSYC 1030", title: "General Psychology", credits: 3, grantsUsed: 1, status: "Enrolled", grade: "In Progress", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" },
+    { id: "de5", courseNum: 5, term: "Spring 2027", code: "COMM 2381", title: "Oral Communication", credits: 3, grantsUsed: 1, status: "Planned", grade: "Planned", grantTier: "100% Tuition Covered ($540)", outOfPocket: "$0" }
   ],
   scholarRequirements: {
     minGpa: 3.5,
@@ -295,6 +295,51 @@ const INITIAL_DB = {
   ]
 };
 
+const DE_GRANT_COURSE_CATALOG = [
+  { key: "de_alg_trig", code: "DE MATH", title: "DE College Algebra/Trig", credits: 6, grantsUsed: 2 },
+  { key: "de_career_1", code: "DE CRS I", title: "DE Career Readiness & Skills I", credits: 3, grantsUsed: 2 },
+  { key: "de_career_2", code: "DE CRS II", title: "DE Career Readiness & Skills II", credits: 3, grantsUsed: 2 },
+  { key: "engl_1010", code: "ENGL 1010", title: "English Composition I", credits: 3, grantsUsed: 1 },
+  { key: "engl_1020", code: "ENGL 1020", title: "English Composition II", credits: 3, grantsUsed: 1 },
+  { key: "math_1710", code: "MATH 1710", title: "College Algebra", credits: 3, grantsUsed: 1 },
+  { key: "esms_2015", code: "ESMS 2015", title: "Intro to Exercise Science", credits: 3, grantsUsed: 1 },
+  { key: "psyc_1030", code: "PSYC 1030", title: "General Psychology", credits: 3, grantsUsed: 1 },
+  { key: "comm_2381", code: "COMM 2381", title: "Oral Communication", credits: 3, grantsUsed: 1 },
+  { key: "custom", code: "", title: "", credits: 3, grantsUsed: 1 }
+];
+
+function computeDeGrantSummary(records) {
+  let runningSlot = 0;
+  const rows = (records || []).map(rec => {
+    const grantsUsed = Number(rec.grantsUsed) === 2 ? 2 : 1;
+    const startSlot = runningSlot + 1;
+    const endSlot = runningSlot + grantsUsed;
+    runningSlot = endSlot;
+    const slotLabel = grantsUsed === 2
+      ? `Grants #${startSlot}–${endSlot} of 10`
+      : `Grant #${startSlot} of 10`;
+    const defaultTier = endSlot <= 5
+      ? "100% Tuition Covered ($540)"
+      : startSlot <= 5
+        ? "Tier 1 + Tier 2 ($540 + $300)"
+        : "$100 / cr hr ($300 Grant)";
+    return {
+      ...rec,
+      grantsUsed,
+      startSlot,
+      endSlot,
+      slotLabel,
+      effectiveGrantTier: rec.grantTier || defaultTier
+    };
+  });
+  const totalUsedGrants = runningSlot;
+  const remainingGrants = Math.max(0, 10 - totalUsedGrants);
+  const tier1Used = Math.min(5, totalUsedGrants);
+  const tier2Used = Math.max(0, Math.min(10, totalUsedGrants) - 5);
+  const tier2Remaining = Math.max(0, 5 - tier2Used);
+  return { rows, totalUsedGrants, remainingGrants, tier1Used, tier2Used, tier2Remaining };
+}
+
 function getStorageKey(userId) {
   return userId ? `tiger_navigator_v1_${userId}` : "tiger_navigator_v1";
 }
@@ -315,6 +360,8 @@ function loadState(userId) {
           ...INITIAL_DB.academicRecords,
           ...(parsed.academicRecords || {})
         },
+        dualEnrollmentRecords: (Array.isArray(parsed.dualEnrollmentRecords) ? parsed.dualEnrollmentRecords : INITIAL_DB.dualEnrollmentRecords)
+          .map(r => ({ grantsUsed: Number(r.grantsUsed) === 2 ? 2 : 1, ...r })),
         capstoneProposal: {
           ...INITIAL_DB.capstoneProposal,
           ...(parsed.capstoneProposal || {}),
@@ -508,6 +555,12 @@ function TigerNavigatorApp() {
   const [newExpType, setNewExpType] = useState("Capstone Activity");
   const [newExpHours, setNewExpHours] = useState(10);
   const [newExpReflection, setNewExpReflection] = useState("");
+  // DE Grant Tracker quick-add form
+  const [dePresetKey, setDePresetKey] = useState("de_alg_trig");
+  const [deCustomTitle, setDeCustomTitle] = useState("");
+  const [deCourseTerm, setDeCourseTerm] = useState("Spring 2027");
+  const [deCourseStatus, setDeCourseStatus] = useState("Planned");
+  const [deCourseGrants, setDeCourseGrants] = useState(2);
 
   useEffect(() => {
     if (!authBridge) return;
@@ -909,6 +962,53 @@ function TigerNavigatorApp() {
     showNotification("Experience logged & analyzed for competencies!");
   }
 
+  function handleAddDeGrantRecord(ev) {
+    ev.preventDefault();
+    const preset = DE_GRANT_COURSE_CATALOG.find(item => item.key === dePresetKey) || DE_GRANT_COURSE_CATALOG[0];
+    const title = dePresetKey === "custom" ? deCustomTitle.trim() : preset.title;
+    if (!title) return;
+    const grantsToUse = Number(deCourseGrants) === 2 ? 2 : 1;
+    const summary = computeDeGrantSummary(db.dualEnrollmentRecords);
+    if (summary.totalUsedGrants + grantsToUse > 10) {
+      showNotification(`Cannot exceed the 10-grant limit (${summary.remainingGrants} grant(s) remaining).`);
+      return;
+    }
+    const nextStart = summary.totalUsedGrants + 1;
+    const nextEnd = summary.totalUsedGrants + grantsToUse;
+    const grantTier = nextEnd <= 5
+      ? "100% Tuition Covered ($540)"
+      : nextStart <= 5
+        ? "Tier 1 + Tier 2 ($540 + $300)"
+        : "$100 / cr hr ($300 Grant)";
+    const added = {
+      id: "de_" + Date.now(),
+      courseNum: db.dualEnrollmentRecords.length + 1,
+      term: deCourseTerm,
+      code: dePresetKey === "custom" ? "DE" : preset.code,
+      title,
+      credits: dePresetKey === "custom" ? 3 : preset.credits,
+      grantsUsed: grantsToUse,
+      status: deCourseStatus,
+      grade: deCourseStatus === "Enrolled" ? "In Progress" : deCourseStatus,
+      grantTier,
+      outOfPocket: nextEnd <= 5 ? "$0" : "$100/cr"
+    };
+    setDb(prev => ({
+      ...prev,
+      dualEnrollmentRecords: [...prev.dualEnrollmentRecords, added]
+    }));
+    setDeCustomTitle("");
+    showNotification(`Added ${title} (${grantsToUse} ${grantsToUse === 2 ? "grants" : "grant"}) to TSAC Grant Tracker.`);
+  }
+
+  function handleRemoveDeGrantRecord(id) {
+    setDb(prev => ({
+      ...prev,
+      dualEnrollmentRecords: prev.dualEnrollmentRecords.filter(r => r.id !== id)
+    }));
+    showNotification("Removed course from TSAC Grant Tracker.");
+  }
+
   // Render Top Header
   const navItems = [
     { id: "home", label: "Home" },
@@ -1104,7 +1204,8 @@ function TigerNavigatorApp() {
 
   // Render View 1: Workspace Home (Inspired by Screenshot 3 + Project Plan Dashboard)
   function renderHome() {
-    const remainingGrantCourses = 10 - db.dualEnrollmentRecords.length;
+    const grantSummary = computeDeGrantSummary(db.dualEnrollmentRecords);
+    const remainingGrantCourses = grantSummary.remainingGrants;
     return e("div", null,
       // Hero greeting matching Screenshot 3 with official UHS Tiger Logo
       e("div", { className: "hero-banner" },
@@ -1150,7 +1251,7 @@ function TigerNavigatorApp() {
             e("span", { className: "badge badge-navy" }, "10-Course Limit")
           ),
           e("div", { className: "metric-value" }, `${remainingGrantCourses} Remaining`),
-          e("div", { className: "metric-sub" }, `${db.dualEnrollmentRecords.length} of 10 courses used/planned · 100% Tier 1 used`)
+          e("div", { className: "metric-sub" }, `${grantSummary.totalUsedGrants} of 10 grants used/planned · Tier 1: ${grantSummary.tier1Used}/5 used`)
         ),
         e("div", { className: "metric-card", onClick: () => setActiveTab("scholar"), style: { cursor: "pointer" } },
           e("div", { className: "metric-label" },
@@ -1536,8 +1637,9 @@ function TigerNavigatorApp() {
 
   // Render View 3: Dual Enrollment Eligibility Calculator & TN Dual Enrollment Grant Tracker (Core Features 2.C & 2.D)
   function renderDeAndGrant() {
-    const usedCount = db.dualEnrollmentRecords.length;
-    const remainingCount = Math.max(0, 10 - usedCount);
+    const grantSummary = computeDeGrantSummary(db.dualEnrollmentRecords);
+    const usedCount = grantSummary.totalUsedGrants;
+    const remainingCount = grantSummary.remainingGrants;
 
     return e("div", null,
       e("div", { className: "section-header" },
@@ -1705,23 +1807,115 @@ function TigerNavigatorApp() {
         )
       ),
 
-      // Section 2.D: Tennessee Dual Enrollment Grant Tracker (10-course limit)
+      // Section 2.D: Tennessee Dual Enrollment Grant Tracker (10-grant limit)
       e("div", { className: "card-panel" },
         e("div", { className: "card-panel-header" },
           e("div", null,
-            e("h3", null, "Tennessee Dual Enrollment Grant Tracker (10-Course Lifetime Limit)"),
+            e("h3", null, "Tennessee Dual Enrollment Grant Tracker (10-Grant Lifetime Limit)"),
             e("p", { style: { fontSize: "0.85rem", color: "var(--text-muted)" } },
-              `You have used or planned ${usedCount} of your 10 lifetime grant-supported courses (${remainingCount} grant courses remaining).`
+              `You have used or planned ${usedCount} of your 10 lifetime grant slots across ${db.dualEnrollmentRecords.length} courses (${remainingCount} grant slots remaining).`
             )
           ),
-          e("span", { className: "badge badge-success" }, `${remainingCount} of 10 Courses Remaining`)
+          e("span", { className: "badge badge-success" }, `${remainingCount} of 10 Grants Remaining`)
+        ),
+        e("div", { className: "notice-banner", style: { marginBottom: "1rem" } },
+          e("div", null,
+            e("strong", null, "Multi-Grant Courses (2 Grants Each): "),
+            "DE College Algebra/Trig, DE Career Readiness & Skills I, and DE Career Readiness & Skills II each use ",
+            e("strong", null, "2 grants"),
+            " toward the 10-grant limit."
+          )
         ),
         e("div", { className: "progress-track" },
-          e("div", { className: "progress-fill", style: { width: `${(usedCount / 10) * 100}%` } })
+          e("div", { className: "progress-fill", style: { width: `${Math.min(100, (usedCount / 10) * 100)}%` } })
         ),
-        e("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "1rem" } },
-          e("span", null, "Courses 1–5: Full Tuition Grant Tier (5 / 5 Planned)"),
-          e("span", null, "Courses 6–10: $300/Course Grant Tier (5 Remaining)")
+        e("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "var(--text-muted)", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" } },
+          e("span", null, `Grants 1–5: Full Tuition Grant Tier (${grantSummary.tier1Used} / 5 Used)`),
+          e("span", null, `Grants 6–10: $300/Course Grant Tier (${grantSummary.tier2Remaining} Remaining)`)
+        ),
+        e("form", {
+          onSubmit: handleAddDeGrantRecord,
+          style: {
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "0.65rem",
+            alignItems: "flex-end",
+            background: "#f8fafc",
+            border: "1px solid var(--border-color)",
+            borderRadius: "10px",
+            padding: "0.85rem",
+            marginBottom: "1rem"
+          }
+        },
+          e("div", { className: "form-group", style: { flex: "2 1 220px", marginBottom: 0 } },
+            e("label", null, "Add DE Course to Grant Tracker"),
+            e("select", {
+              className: "form-control",
+              value: dePresetKey,
+              onChange: ev => {
+                const key = ev.target.value;
+                setDePresetKey(key);
+                const found = DE_GRANT_COURSE_CATALOG.find(item => item.key === key);
+                if (found) setDeCourseGrants(found.grantsUsed);
+              }
+            },
+              DE_GRANT_COURSE_CATALOG.map(item =>
+                e("option", { key: item.key, value: item.key },
+                  item.key === "custom"
+                    ? "Custom DE Course..."
+                    : `${item.code ? item.code + ": " : ""}${item.title} (${item.grantsUsed} ${item.grantsUsed === 2 ? "Grants" : "Grant"})`
+                )
+              )
+            )
+          ),
+          dePresetKey === "custom" && e("div", { className: "form-group", style: { flex: "2 1 180px", marginBottom: 0 } },
+            e("label", null, "Custom Course Title"),
+            e("input", {
+              type: "text",
+              required: true,
+              className: "form-control",
+              placeholder: "e.g., DE Anatomy & Physiology",
+              value: deCustomTitle,
+              onChange: ev => setDeCustomTitle(ev.target.value)
+            })
+          ),
+          e("div", { className: "form-group", style: { flex: "1 1 120px", marginBottom: 0 } },
+            e("label", null, "Grants Used"),
+            e("select", {
+              className: "form-control",
+              value: deCourseGrants,
+              onChange: ev => setDeCourseGrants(parseInt(ev.target.value, 10))
+            },
+              e("option", { value: 1 }, "1 Grant"),
+              e("option", { value: 2 }, "2 Grants")
+            )
+          ),
+          e("div", { className: "form-group", style: { flex: "1 1 130px", marginBottom: 0 } },
+            e("label", null, "Term"),
+            e("select", {
+              className: "form-control",
+              value: deCourseTerm,
+              onChange: ev => setDeCourseTerm(ev.target.value)
+            },
+              e("option", { value: "Fall 2025" }, "Fall 2025"),
+              e("option", { value: "Spring 2026" }, "Spring 2026"),
+              e("option", { value: "Fall 2026" }, "Fall 2026"),
+              e("option", { value: "Spring 2027" }, "Spring 2027")
+            )
+          ),
+          e("div", { className: "form-group", style: { flex: "1 1 120px", marginBottom: 0 } },
+            e("label", null, "Status"),
+            e("select", {
+              className: "form-control",
+              value: deCourseStatus,
+              onChange: ev => setDeCourseStatus(ev.target.value)
+            },
+              e("option", { value: "Planned" }, "Planned"),
+              e("option", { value: "Enrolled" }, "Enrolled"),
+              e("option", { value: "Completed" }, "Completed")
+            )
+          ),
+          e("button", { type: "submit", className: "btn btn-primary" }, "+ Add Course")
         ),
         e("table", { className: "data-table" },
           e("thead", null,
@@ -1729,18 +1923,33 @@ function TigerNavigatorApp() {
               e("th", null, "Grant Slot"),
               e("th", null, "Term"),
               e("th", null, "Course"),
+              e("th", null, "Grants Used"),
               e("th", null, "Status / Grade"),
-              e("th", null, "TSAC Grant Coverage")
+              e("th", null, "TSAC Grant Coverage"),
+              e("th", null, "")
             )
           ),
           e("tbody", null,
-            db.dualEnrollmentRecords.map(rec =>
+            grantSummary.rows.map(rec =>
               e("tr", { key: rec.id },
-                e("td", null, e("strong", null, `Course #${rec.courseNum} of 10`)),
+                e("td", null, e("strong", null, rec.slotLabel)),
                 e("td", null, rec.term),
-                e("td", null, `${rec.code}: ${rec.title} (${rec.credits} cr)`),
+                e("td", null, rec.code ? `${rec.code}: ${rec.title} (${rec.credits} cr)` : `${rec.title} (${rec.credits} cr)`),
+                e("td", null,
+                  e("span", { className: `badge ${rec.grantsUsed === 2 ? "badge-warning" : "badge-navy"}` },
+                    `${rec.grantsUsed} ${rec.grantsUsed === 2 ? "Grants" : "Grant"}`
+                  )
+                ),
                 e("td", null, e("span", { className: "badge badge-navy" }, `${rec.status} (${rec.grade})`)),
-                e("td", { style: { color: "var(--success)", fontWeight: 600 } }, rec.grantTier)
+                e("td", { style: { color: "var(--success)", fontWeight: 600 } }, rec.effectiveGrantTier),
+                e("td", null,
+                  e("button", {
+                    type: "button",
+                    className: "btn btn-subtle",
+                    style: { padding: "0.2rem 0.5rem", fontSize: "0.75rem", color: "var(--danger)" },
+                    onClick: () => handleRemoveDeGrantRecord(rec.id)
+                  }, "Remove")
+                )
               )
             )
           )
@@ -2984,7 +3193,7 @@ function TigerNavigatorApp() {
             { col: "conversations", desc: `${db.conversations.length} grounded AI reflection messages` },
             { col: "competencies", desc: `${db.competencies.length} recognized strengths & evidence` },
             { col: "actionPlans", desc: `${db.actionPlans.length} postsecondary milestones tracked` },
-            { col: "dualEnrollmentRecords", desc: `${db.dualEnrollmentRecords.length} of 10 TSAC grant courses tracked` },
+            { col: "dualEnrollmentRecords", desc: `${computeDeGrantSummary(db.dualEnrollmentRecords).totalUsedGrants} of 10 TSAC grant slots tracked (${db.dualEnrollmentRecords.length} courses)` },
             { col: "eligibilityRules", desc: `Audited rule engine (${db.eligibilityRules.version})` },
             { col: "scholarRequirements", desc: `UHS Senior Scholar rubric (${db.scholarRequirements.minGpa} GPA / ${db.scholarRequirements.minAct} ACT)` },
             { col: "resources & feedback", desc: `${db.resources.length} school-approved AI grounding documents` }
