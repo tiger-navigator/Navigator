@@ -3530,14 +3530,48 @@ function TigerNavigatorApp() {
           type: "button",
           className: `capstone-subnav-btn ${capstoneSubTab === "ai_guide" ? "active" : ""}`,
           onClick: () => setCapstoneSubTab("ai_guide")
-        }, "AI Capstone Advisor & Competencies")
+        }, "AI Capstone Advisor & Competencies"),
+        e("button", {
+          type: "button",
+          className: `capstone-subnav-btn ${capstoneSubTab === "wbl" ? "active" : ""}`,
+          onClick: () => setCapstoneSubTab("wbl")
+        }, "Work-Based Learning (WBL) Paperwork")
       ),
 
       // Render Selected View
       capstoneSubTab === "proposal" && renderOfficialProposalForm(),
       capstoneSubTab === "timeline" && renderTimelineView(),
       capstoneSubTab === "reflections" && renderReflectionsLog(),
-      capstoneSubTab === "ai_guide" && renderAiAdvisor()
+      capstoneSubTab === "ai_guide" && renderAiAdvisor(),
+      capstoneSubTab === "wbl" && e("div", { className: "capstone-form-card", style: { overflow: "hidden" } },
+        e("div", { className: "capstone-section-bar" },
+          e("h3", null,
+            e("span", null, "Work-Based Learning (WBL) STR Paperwork & Reporting"),
+            e("span", { className: "subprompt" }, "FutureReadyTN SY 2026–2027 District Pilot · Student, Workplace Mentor & Coordinator Admin")
+          ),
+          e("div", { style: { display: "flex", gap: "0.45rem", flexWrap: "wrap" } },
+            e("a", {
+              href: "./wbl/?demo=true&mode=admin&tab=reporting",
+              target: "_blank",
+              rel: "noopener noreferrer",
+              className: "btn btn-outline",
+              style: { background: "#fff", color: "var(--uhs-navy)", padding: "0.35rem 0.7rem", fontSize: "0.78rem", textDecoration: "none" }
+            }, "Coordinator Admin & Reporting Sheet ↗"),
+            e("a", {
+              href: "./wbl/?demo=true",
+              target: "_blank",
+              rel: "noopener noreferrer",
+              className: "btn btn-outline",
+              style: { background: "rgba(255,255,255,0.16)", color: "#fff", borderColor: "rgba(255,255,255,0.45)", padding: "0.35rem 0.7rem", fontSize: "0.78rem", textDecoration: "none" }
+            }, "Open Full-Screen WBL Portal ↗")
+          )
+        ),
+        e("iframe", {
+          src: `./wbl/?embed=true&demo=true${effectiveRole === "educator" ? "&mode=admin" : ""}`,
+          title: "Tiger Navigator Work-Based Learning (WBL) Paperwork Portal",
+          style: { width: "100%", height: "1180px", border: "0", display: "block", background: "#f6f8fb" }
+        })
+      )
     );
   }
 
